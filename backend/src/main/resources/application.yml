@@ -1,0 +1,89 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /api/v1
+    encoding:
+      charset: UTF-8
+      force: true
+  tomcat:
+    uri-encoding: UTF-8
+    threads:
+      max: 200
+      min-spare: 20
+
+spring:
+  application:
+    name: housekeeping-match
+  profiles:
+    active: dev
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 15MB
+  mvc:
+    throw-exception-if-no-handler-found: true
+  web:
+    resources:
+      add-mappings: true
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.hkms.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    cache-enabled: false
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+      update-strategy: not_null
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+
+# 业务参数：与《后端开发需求说明书》《数据库设计说明书》保持一致，可在 sys_param 表覆盖
+hk:
+  match:
+    weight-review: 40        # 评价维度权重（%）
+    weight-finish: 25        # 完成率维度权重（%）
+    weight-response: 20      # 响应速度维度权重（%）
+    weight-price: 15         # 价格匹配度权重（%）
+    top-n: 10                # 返回候选数量上限
+    max-skill-count: 5       # 单个需求可选服务项目上限
+  order:
+    platform-rate: 0.10      # 平台抽成比例（模拟）
+    demand-timeout-minutes: 120   # 需求接单超时，超时置为已过期
+    auto-cancel-unpaid-minutes: 30 # 待支付订单超时自动取消
+  worker:
+    default-radius: 3000     # 默认服务半径（米）
+    health-cert-remind-days: 30   # 健康证到期提醒阈值
+  token:
+    header: Authorization
+    prefix: "Bearer "
+  file:
+    upload-path: D:/housekeeping/upload/
+    access-prefix: /upload/
+    allowed-ext: jpg,jpeg,png,webp
+
+logging:
+  level:
+    root: info
+    com.hkms: debug
+    com.hkms.mapper: debug   # Mapper 接口全限定名即 SQL 日志器，debug 打印 Preparing/Parameters/Total

@@ -1,0 +1,22 @@
+# ---- 构建产物 ----
+backend/target/
+frontend/dist/
+*.class
+
+# ---- 运行日志 ----
+backend/logs/
+*.log
+
+# ---- 依赖 ----
+frontend/node_modules/
+
+# ---- IDE ----
+.idea/
+backend/.idea/
+*.iml
+.vscode/
+
+# ---- 本地配置 / 系统文件 ----
+*.local
+.DS_Store
+Thumbs.db

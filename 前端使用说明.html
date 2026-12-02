@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>前端使用说明 - 便民钟点工服务匹配管理系统</title>
+<style>
+  body { margin: 0; background: #f5f7fa; color: #24292f;
+         font-family: "Microsoft YaHei", "Segoe UI", system-ui, sans-serif; line-height: 1.75; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 36px 40px 64px; background: #fff;
+          box-shadow: 0 2px 16px rgba(0,21,41,.08); }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  .sub { color: #6b7280; font-size: 13px; margin-bottom: 26px; }
+  h2 { font-size: 17px; margin: 30px 0 12px; padding-left: 10px; border-left: 4px solid #1890ff; }
+  p, li { font-size: 15px; }
+  code { background: #f2f4f7; padding: 1px 6px; border-radius: 4px; font-family: Consolas, monospace; font-size: 13.5px; }
+  pre { background: #0f172a; color: #e5e7eb; padding: 14px 16px; border-radius: 8px; overflow-x: auto;
+        font-family: Consolas, monospace; font-size: 13.5px; line-height: 1.65; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 6px; font-size: 14px; }
+  th, td { border: 1px solid #e5e7eb; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f7f9fc; font-weight: 600; }
+  .note { background: #f0f7ff; border: 1px solid #cfe4ff; border-radius: 8px; padding: 12px 16px; font-size: 14px; }
+  .warn { background: #fff8e6; border: 1px solid #ffe0a3; border-radius: 8px; padding: 12px 16px; font-size: 14px; }
+  .badge { display: inline-block; background: #1890ff; color: #fff; font-size: 12px; padding: 1px 8px;
+           border-radius: 10px; margin-right: 8px; vertical-align: 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>便民钟点工服务匹配管理系统 · 前端使用说明</h1>
+  <div class="sub">Vue 3 + Vite + Element Plus ｜ 管理端 / 居民端 / 钟点工端三端 Web 版 ｜ 广州华商学院 23 本计算机科学与技术 2 班 莫德江 423240225</div>
+
+  <p>按《需求规格说明书》第 5 章功能与第 8 章接口文档实现，覆盖三个角色的 Web 界面。</p>
+
+  <h2>一、快速启动</h2>
+<pre>cd frontend
+npm install
+npm run dev          # 默认 http://localhost:5173
+npm run build        # 产物在 dist/</pre>
+  <p>依赖已装过 86 个包，换机器才需要重新 <code>npm install</code>。</p>
+
+  <h2>二、演示账号（口令均为 123456）</h2>
+  <table>
+    <tr><th>角色</th><th>手机号</th><th>昵称</th><th>可访问菜单</th></tr>
+    <tr><td>居民</td><td>13800000001</td><td>演示居民01</td><td>服务项目、我的地址、发布需求、我的需求、我的订单、投诉建议</td></tr>
+    <tr><td>钟点工</td><td>13800000002</td><td>王阿姨</td><td>服务项目、资质与技能、接单大厅、我的接单、收入结算、我的评价</td></tr>
+    <tr><td>管理员</td><td>13800000000</td><td>演示管理员</td><td>服务项目、用户管理、资质审核、订单管理、投诉处理、公告管理、运营看板、角色权限、操作日志</td></tr>
+  </table>
+  <p>登录页有三个“一键填入”按钮，点一下再点登录即可。</p>
+
+  <h2>三、与后端对接</h2>
+  <p>项目默认走<strong>本地模拟后端</strong>（<code>src/mock/index.js</code>），不启动 Spring Boot 也能完整走通“发需求 → 候选推荐 → 下单 → 模拟支付 → 履约 → 评价 → 结算”全流程，数据存 <code>localStorage</code>。</p>
+  <p>对接真实后端只需两步：</p>
+  <ol>
+    <li>修改 <code>.env</code>：<code>VITE_USE_MOCK=false</code></li>
+    <li>确认后端跑在 <code>http://localhost:8080</code>（<code>vite.config.js</code> 已把 <code>/api</code> 代理过去）；接口路径与《接口文档.md》完全一致，前缀 <code>/api/v1</code>。</li>
+  </ol>
+  <div class="warn"><strong>注意：</strong>模拟后端只是为了在前端阶段能演示、能自测，不是项目后端。真正的 Spring Boot 后端需要按《接口文档.md》的 46 个接口自行实现。</div>
+  <p>想恢复初始演示数据：浏览器控制台执行 <code>localStorage.removeItem('hk_mock_db')</code> 后刷新。</p>
+
+  <h2>四、目录结构</h2>
+<pre>frontend/
+├─ .env                    # VITE_USE_MOCK 开关
+├─ vite.config.js          # 别名 @ 与 /api 代理
+└─ src/
+   ├─ main.js / App.vue / style.css
+   ├─ api/index.js         # 全部接口函数（A/R/W/M 四组，与接口文档一一对应）
+   ├─ utils/request.js     # axios 封装：Bearer 令牌、统一响应体、错误码提示、401 自动登出
+   ├─ mock/index.js        # 模拟后端：21 张表口径的内存数据 + 推荐规则实现
+   ├─ stores/user.js       # Pinia：登录态、角色、昵称
+   ├─ router/index.js      # 路由与角色守卫（越权自动回首页）
+   ├─ views/
+   │  ├─ Login.vue / Layout.vue / Home.vue
+   │  ├─ resident/  Address · Demand · DemandList · Candidates · Order · Complaint
+   │  ├─ worker/    Profile · Hall · Order · Income · Review
+   │  └─ admin/     User · Audit · Order · ComplaintManage · Notice · Stats · Role · Log</pre>
+
+  <h2>五、界面与需求文档的对应</h2>
+  <table>
+    <tr><th>需求编号</th><th>界面</th></tr>
+    <tr><td>FR-01 / FR-03</td><td>Home.vue 服务项目卡片、公告时间线</td></tr>
+    <tr><td>FR-07</td><td>resident/Address.vue 地址增删改、默认地址、经纬度</td></tr>
+    <tr><td>FR-08</td><td>resident/Demand.vue 发布需求（多选技能、时段、预算）</td></tr>
+    <tr><td>FR-09</td><td>resident/Candidates.vue 候选推荐（排名、距离、四项得分、加权总分、刷新重算、无候选原因）</td></tr>
+    <tr><td>FR-10 / FR-11 / FR-12</td><td>resident/Order.vue 下单、模拟支付（三渠道）、取消、确认完成</td></tr>
+    <tr><td>FR-13</td><td>resident/Order.vue 评价弹窗（星级、标签、匿名）</td></tr>
+    <tr><td>FR-14</td><td>resident/Complaint.vue 投诉提交与进度查看</td></tr>
+    <tr><td>FR-16 ～ FR-20</td><td>worker/Profile.vue 五个页签：资料、健康证、技能、时段、半径</td></tr>
+    <tr><td>FR-21 / FR-22</td><td>worker/Hall.vue 接单大厅、worker/Order.vue 开始服务与提交完成</td></tr>
+    <tr><td>FR-23 / FR-24</td><td>worker/Income.vue 收入结算、worker/Review.vue 评价回复</td></tr>
+    <tr><td>FR-25 ～ FR-33</td><td>admin/ 下八个页面，含资质审核驳回必填原因、投诉处理状态流转、统计看板 ECharts</td></tr>
+  </table>
+
+  <h2>六、已实现的业务校验（前后端口径一致）</h2>
+  <ul>
+    <li>技能必须覆盖需求单全部项目才进入候选；半径用 Haversine 计算；时段需落在可服务时段内且不与已接订单冲突；资质未通过或健康证过期直接排除。</li>
+    <li>排序权重 40/25/20/15 存于参数（<code>sys_param</code>），界面写明“评价 40% / 完成率 25% / 响应 20% / 价格 15%”。</li>
+    <li>一条需求只能成单一次（重复下单提示“该需求已被接单或已关闭”）；一单一评（二次评价提示“该订单已评价”）。</li>
+    <li>时段重叠、驳回不填原因、退款金额超额、投诉置为已处理不填结果，均会被拦下并给出中文提示。</li>
+    <li>支付、退款、结算页面统一标注“模拟”，不出现真实资金字样。</li>
+  </ul>
+
+  <h2>七、技术栈说明</h2>
+  <div class="note">
+    开题报告的技术栈是“管理端 Vue 3 + Vite + Element Plus，居民端/钟点工端 uni-app（小程序 + H5）”。本次交付先用 <strong>Vue + Element Plus 完成三端 Web 版</strong>，便于一台电脑完成答辩演示；<code>api/index.js</code> 与 <code>utils/request.js</code> 可直接复用，后续按需把 resident / worker 两组页面迁到 uni-app，接口路径无需改动。
+  </div>
+
+  <h2>八、自测情况</h2>
+  <ul>
+    <li><code>npm run build</code> 通过（含 ECharts 的统计页单独分包）。</li>
+    <li>模拟后端用 Node 跑过 30 项接口断言：登录鉴权、地址、发需求、候选排序、下单幂等、模拟支付、履约状态流转、时段重叠拦截、评价与重复评价拦截、资质审核与驳回校验、调度、退款、统计、权限绑定、日志，全部通过。</li>
+    <li>浏览器实测：登录 → 首页 → 看板 → 管理端九页 → 发布需求/候选/下单/支付 → 钟点工接单/开始/完成 → 居民评价，全链路无报错。</li>
+  </ul>
+
+  <p style="margin-top:34px;color:#9aa4b2;font-size:13px">广州市增城区 · 2026 年 11 月</p>
+</div>
+</body>
+</html>

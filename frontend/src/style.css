@@ -1,0 +1,47 @@
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+  color: #303133;
+  background: #f5f7fa;
+}
+.page-card {
+  background: #fff;
+  border-radius: 6px;
+  padding: 16px 18px 6px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+.page-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 0 10px;
+}
+.muted {
+  color: #909399;
+  font-size: 12px;
+}
+.mt8 {
+  margin-top: 8px;
+}
+.mt12 {
+  margin-top: 12px;
+}

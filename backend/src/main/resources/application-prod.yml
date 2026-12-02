@@ -1,0 +1,34 @@
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/housekeeping_match?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: "123456"
+    hikari:
+      maximum-pool-size: 30
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      database: 0
+      timeout: 3000ms
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+
+knife4j:
+  production: true
+
+hk:
+  jwt:
+    secret: hkms-demo-secret-key-please-change-to-32-bytes-min-2026
+    expire-seconds: 7200
+    refresh-seconds: 604800
+  file:
+    upload-path: D:/housekeeping/upload/
+
+logging:
+  level:
+    root: warn
+    com.hkms: info

@@ -1,0 +1,5467 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "便民钟点工服务匹配管理系统 接口文档",
+    "description": "三端（居民 / 钟点工 / 管理员）共 46 个接口。统一返回 Result<T>：HTTP 状态恒为 200，业务成败看 body.code，code=0 成功，40100 触发前端登出。时间格式 yyyy-MM-dd HH:mm:ss，金额为数值。",
+    "version": "1.0.0",
+    "contact": {
+      "name": "莫德江"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "本地后端（context-path 已含在路径中）"
+    }
+  ],
+  "tags": [
+    {
+      "name": "00-认证与账号",
+      "description": "注册、登录、资料、上传"
+    },
+    {
+      "name": "01-居民端",
+      "description": "R01—R17"
+    },
+    {
+      "name": "02-钟点工端",
+      "description": "W01—W10"
+    },
+    {
+      "name": "03-管理端",
+      "description": "M01—M14"
+    }
+  ],
+  "paths": {
+    "/api/v1/auth/register": {
+      "post": {
+        "tags": [
+          "00-认证与账号"
+        ],
+        "summary": "A01 注册",
+        "operationId": "A01",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "phone": {
+                    "type": "string",
+                    "example": "13800000001",
+                    "description": "手机号，全局唯一"
+                  },
+                  "password": {
+                    "type": "string",
+                    "example": "123456",
+                    "description": "6—20 位，服务端 BCrypt 存储"
+                  },
+                  "roleCode": {
+                    "type": "string",
+                    "enum": [
+                      "RESIDENT",
+                      "WORKER"
+                    ],
+                    "description": "RESIDENT / WORKER"
+                  },
+                  "smsCode": {
+                    "type": "string",
+                    "example": "123456",
+                    "description": "模拟验证码，页面直接展示"
+                  }
+                },
+                "required": [
+                  "phone",
+                  "password",
+                  "roleCode",
+                  "smsCode"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "description": "注册结果",
+                      "properties": {
+                        "userId": {
+                          "type": "integer",
+                          "format": "int64",
+                          "example": 6
+                        },
+                        "roleCode": {
+                          "type": "string",
+                          "example": "RESIDENT"
+                        },
+                        "nickname": {
+                          "type": "string",
+                          "example": "新用户"
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "00-认证与账号"
+        ],
+        "summary": "A02 登录",
+        "operationId": "A02",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "phone": {
+                    "type": "string",
+                    "example": "13800000001",
+                    "description": "手机号"
+                  },
+                  "password": {
+                    "type": "string",
+                    "example": "123456",
+                    "description": "明文口令"
+                  }
+                },
+                "required": [
+                  "phone",
+                  "password"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "description": "登录结果",
+                      "properties": {
+                        "token": {
+                          "type": "string",
+                          "description": "JWT，放入 Authorization: Bearer",
+                          "example": "eyJhbGciOiJIUzI1NiJ9.xxx"
+                        },
+                        "userId": {
+                          "type": "integer",
+                          "format": "int64",
+                          "example": 1
+                        },
+                        "roleCode": {
+                          "type": "string",
+                          "example": "RESIDENT"
+                        },
+                        "nickname": {
+                          "type": "string",
+                          "example": "陈女士"
+                        },
+                        "expiresIn": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "令牌有效秒数",
+                          "example": 7200
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me": {
+      "get": {
+        "tags": [
+          "00-认证与账号"
+        ],
+        "summary": "A03 当前用户资料",
+        "operationId": "A03",
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UserVo"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "00-认证与账号"
+        ],
+        "summary": "A04 修改个人资料",
+        "operationId": "A04",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nickname": {
+                    "type": "string",
+                    "description": "昵称，2—20 字"
+                  },
+                  "avatar": {
+                    "type": "string",
+                    "description": "头像地址，先调 A05 上传"
+                  },
+                  "gender": {
+                    "type": "integer",
+                    "enum": [
+                      0,
+                      1,
+                      2
+                    ],
+                    "description": "0 未知 1 男 2 女"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UserVo"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/files": {
+      "post": {
+        "tags": [
+          "00-认证与账号"
+        ],
+        "summary": "A05 文件上传（multipart）",
+        "operationId": "A05",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "图片，≤5MB，jpg/png/webp"
+                  },
+                  "bizType": {
+                    "type": "string",
+                    "description": "AVATAR / HEALTH_CERT / ID_CARD / COMPLAINT / ORDER",
+                    "enum": [
+                      "AVATAR",
+                      "HEALTH_CERT",
+                      "ID_CARD",
+                      "COMPLAINT",
+                      "ORDER"
+                    ]
+                  }
+                },
+                "required": [
+                  "file",
+                  "bizType"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "fileUrl": {
+                          "type": "string",
+                          "example": "/upload/2026/11/avatar-1.png"
+                        },
+                        "fileName": {
+                          "type": "string",
+                          "example": "avatar-1.png"
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/skills": {
+      "get": {
+        "tags": [
+          "01-居民端"
+        ],
+        "summary": "R01 服务项目列表",
+        "operationId": "R01",
+        "description": "公开接口，不传 category 返回全部上架项目。",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "description": "分类：保洁/清洗/照料/烹饪/其他",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "保洁"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "description": "列表结构",
+                      "properties": {
+                        "list": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/SkillVo"
+                          },
+                          "description": "数据列表"
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workers": {
+      "get": {
+        "tags": [
+          "01-居民端"
+        ],
+        "summary": "R02 钟点工列表（公开信息）",
+        "operationId": "R02",
+        "parameters": [
+          {
+            "name": "pageNum",
+            "in": "query",
+            "description": "页码，默认 1",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "每页条数，默认 10，上限 100",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          },
+          {
+            "name": "skillCode",
+            "in": "query",
+            "description": "按服务项目编码筛",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "CLEAN_BASIC"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "description": "区域",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scoreMin",
+            "in": "query",
+            "description": "评分下限",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "scoreMax",
+            "in": "query",
+            "description": "评分上限",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "description": "分页结构",
+                      "properties": {
+                        "list": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/WorkerCardVo"
+                          },
+                          "description": "当前页数据"
+                        },
+                        "total": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "总条数",
+                          "example": 10
+                        },
+                        "pageNum": {
+                          "type": "integer",
+                          "description": "页码",
+                          "example": 1
+                        },
+                        "pageSize": {
+                          "type": "integer",
+                          "description": "每页条数",
+                          "example": 10
+                        },
+                        "pages": {
+                          "type": "integer",
+                          "description": "总页数",
+                          "example": 1
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/addresses": {
+      "get": {
+        "tags": [
+          "01-居民端"
+        ],
+        "summary": "R03 地址列表",
+        "operationId": "R03",
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "description": "列表结构",
+                      "properties": {
+                        "list": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/AddressVo"
+                          },
+                          "description": "数据列表"
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "01-居民端"
+        ],
+        "summary": "R04 新增地址",
+        "operationId": "R04",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "contactName": {
+                    "type": "string",
+                    "description": "联系人"
+                  },
+                  "contactPhone": {
+                    "type": "string",
+                    "description": "联系电话"
+                  },
+                  "region": {
+                    "type": "string",
+                    "description": "行政区/小区"
+                  },
+                  "detail": {
+                    "type": "string",
+                    "description": "门牌号"
+                  },
+                  "lng": {
+                    "type": "number",
+                    "format": "double",
+                    "description": "经度（地图选点）"
+                  },
+                  "lat": {
+                    "type": "number",
+                    "format": "double",
+                    "description": "纬度"
+                  },
+                  "isDefault": {
+                    "type": "integer",
+                    "enum": [
+                      0,
+                      1
+                    ],
+                    "description": "1 设为默认"
+                  }
+                },
+                "required": [
+                  "contactName",
+                  "contactPhone",
+                  "region",
+                  "detail",
+                  "lng",
+                  "lat"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "addressId": {
+                          "type": "integer",
+                          "format": "int64",
+                          "example": 3
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/addresses/{id}": {
+      "put": {
+        "tags": [
+          "01-居民端"
+        ],
+        "summary": "R05 修改地址",
+        "operationId": "R05",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "主键 ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "contactName": {
+                    "type": "string",
+                    "description": "联系人"
+                  },
+                  "contactPhone": {
+                    "type": "string",
+                    "description": "联系电话"
+                  },
+                  "region": {
+                    "type": "string",
+                    "description": "行政区/小区"
+                  },
+                  "detail": {
+                    "type": "string",
+                    "description": "门牌号"
+                  },
+                  "lng": {
+                    "type": "number",
+                    "format": "double",
+                    "description": "经度（地图选点）"
+                  },
+                  "lat": {
+                    "type": "number",
+                    "format": "double",
+                    "description": "纬度"
+                  },
+                  "isDefault": {
+                    "type": "integer",
+                    "enum": [
+                      0,
+                      1
+                    ],
+                    "description": "1 设为默认"
+                  }
+                },
+                "required": [
+                  "contactName",
+                  "contactPhone",
+                  "region",
+                  "detail",
+                  "lng",
+                  "lat"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "description": "空对象"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "01-居民端"
+        ],
+        "summary": "R06 删除地址（逻辑删除）",
+        "operationId": "R06",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "主键 ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "description": "空对象"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/demands": {
+      "post": {
+        "tags": [
+          "01-居民端"
+        ],
+        "summary": "R07 发布需求",
+        "operationId": "R07",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "需求标题"
+                  },
+                  "skillIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "description": "至少 1 项"
+                  },
+                  "addressId": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "服务地址 ID"
+                  },
+                  "serviceStart": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "须晚于当前时间"
+                  },
+                  "serviceEnd": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "须晚于 serviceStart"
+                  },
+                  "budget": {
+                    "type": "number",
+                    "format": "double",
+                    "description": "预算，用于价格匹配度"
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "补充说明"
+                  }
+                },
+                "required": [
+                  "title",
+                  "skillIds",
+                  "addressId",
+                  "serviceStart",
+                  "serviceEnd"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "demandNo": {
+                          "type": "string",
+                          "example": "XQ202611270001"
+                        },
+                        "demandId": {
+                          "type": "integer",
+                          "format": "int64",
+                          "example": 12
+                        },
+                        "status": {
+                          "type": "integer",
+                          "example": 0
+                        },
+                        "durationHours": {
+                          "type": "number",
+                          "format": "double",
+                          "example": 3.0
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "01-居民端"
+        ],
+        "summary": "R08 我的需求列表",
+        "operationId": "R08",
+        "parameters": [
+          {
+            "name": "pageNum",
+            "in": "query",
+            "description": "页码，默认 1",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "每页条数，默认 10，上限 100",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "0—5，空为全部",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "description": "分页结构",
+                      "properties": {
+                        "list": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/DemandVo"
+                          },
+                          "description": "当前页数据"
+                        },
+                        "total": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "总条数",
+                          "example": 10
+                        },
+                        "pageNum": {
+                          "type": "integer",
+                          "description": "页码",
+                          "example": 1
+                        },
+                        "pageSize": {
+                          "type": "integer",
+                          "description": "每页条数",
+                          "example": 10
+                        },
+                        "pages": {
+                          "type": "integer",
+                          "description": "总页数",
+                          "example": 1
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/demands/{id}/candidates": {
+      "get": {
+        "tags": [
+          "01-居民端"
+        ],
+        "summary": "R09 候选推荐列表",
+        "operationId": "R09",
+        "description": "refresh=true 时重算并覆盖 match_record；false 读已存结果。",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "主键 ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "description": "true 重新计算",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "example": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "demandId": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "demandNo": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "serviceStart": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "serviceEnd": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "list": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/CandidateVo"
+                          },
+                          "description": "候选列表，最多 10 条"
+                        },
+                        "filterReason": {
+                          "type": "string",
+                          "description": "无候选时的原因",
+                          "example": "3 公里内无覆盖全部技能且时段空闲的钟点工"
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/orders": {
+      "post": {
+        "tags": [
+          "01-居民端"
+        ],
+        "summary": "R10 创建订单",
+        "operationId": "R10",
+        "description": "一单一需求，DB 唯一约束兜底；需求已成单返回 40020，时段冲突返回 40021。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "demandId": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "须为待推荐且未成单"
+                  },
+                  "workerId": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "须在该需求候选记录中"
+                  },
+                  "remark": {
+                    "type": "string",
+                    "description": "给钟点工的备注"
+                  }
+                },
+                "required": [
+                  "demandId",
+                  "workerId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "orderNo": {
+                          "type": "string",
+                          "example": "DD202611270002"
+                        },
+                        "orderId": {
+                          "type": "integer",
+                          "format": "int64",
+                          "example": 4
+                        },
+                        "amount": {
+                          "type": "number",
+                          "format": "double",
+                          "example": 195.0
+                        },
+                        "platformFee": {
+                          "type": "number",
+                          "format": "double",
+                          "example": 19.5
+                        },
+                        "workerIncome": {
+                          "type": "number",
+                          "format": "double",
+                          "example": 175.5
+                        },
+                        "orderStatus": {
+                          "type": "integer",
+                          "example": 1
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "01-居民端"
+        ],
+        "summary": "R11 我的订单列表",
+        "operationId": "R11",
+        "parameters": [
+          {
+            "name": "pageNum",
+            "in": "query",
+            "description": "页码，默认 1",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "每页条数，默认 10，上限 100",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          },
+          {
+            "name": "orderStatus",
+            "in": "query",
+            "description": "1—6，空为全部",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 2
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "description": "分页结构",
+                      "properties": {
+                        "list": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/OrderVo"
+                          },
+                          "description": "当前页数据"
+                        },
+                        "total": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "总条数",
+                          "example": 10
+                        },
+                        "pageNum": {
+                          "type": "integer",
+                          "description": "页码",
+                          "example": 1
+                        },
+                        "pageSize": {
+                          "type": "integer",
+                          "description": "每页条数",
+                          "example": 10
+                        },
+                        "pages": {
+                          "type": "integer",
+                          "description": "总页数",
+                          "example": 1
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/cancel": {
+      "put": {
+        "tags": [
+          "01-居民端"
+        ],
+        "summary": "R12 取消订单",
+        "operationId": "R12",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "主键 ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cancelReason": {
+                    "type": "string",
+                    "description": "取消原因"
+                  }
+                },
+                "required": [
+                  "cancelReason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "orderStatus": {
+                          "type": "integer",
+                          "description": "5 已取消；已支付则 6 退款中",
+                          "example": 5
+                        },
+                        "cancelBy": {
+                          "type": "integer",
+                          "description": "1 居民 2 钟点工 3 管理员",
+                          "example": 1
+                        },
+                        "cancelReason": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/payments/mock": {
+      "post": {
+        "tags": [
+          "01-居民端"
+        ],
+        "summary": "R13 模拟支付",
+        "operationId": "R13",
+        "description": "同一订单重复提交需幂等：仅当 pay_status=0 时更新成功。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "orderId": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "待支付订单"
+                  },
+                  "channel": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2,
+                      3
+                    ],
+                    "description": "1 微信模拟 2 支付宝模拟 3 余额模拟"
+                  }
+                },
+                "required": [
+                  "orderId",
+                  "channel"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "payNo": {
+                          "type": "string",
+                          "example": "PAY202611270002"
+                        },
+                        "payStatus": {
+                          "type": "integer",
+                          "example": 1
+                        },
+                        "mockTradeNo": {
+                          "type": "string",
+                          "example": "MOCK20261127000002"
+                        },
+                        "orderStatus": {
+                          "type": "integer",
+                          "example": 2
+                        },
+                        "amount": {
+                          "type": "number",
+                          "format": "double",
+                          "example": 195.0
+                        },
+                        "channel": {
+                          "type": "integer",
+                          "example": 1
+                        },
+                        "payTime": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "remark": {
+                          "type": "string",
+                          "example": "模拟支付"
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/finish": {
+      "put": {
+        "tags": [
+          "01-居民端"
+        ],
+        "summary": "R14 确认服务完成",
+        "operationId": "R14",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "主键 ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "orderStatus": {
+                          "type": "integer",
+                          "example": 4
+                        },
+                        "finishTime": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/reviews": {
+      "post": {
+        "tags": [
+          "01-居民端"
+        ],
+        "summary": "R15 提交评价",
+        "operationId": "R15",
+        "description": "一单一评，唯一约束兜底；回写 worker_profile 的 rating_avg / rating_count。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "orderId": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "已完成且未评价的订单"
+                  },
+                  "score": {
+                    "type": "integer",
+                    "description": "评分",
+                    "example": 5
+                  },
+                  "content": {
+                    "type": "string",
+                    "description": "文字评价"
+                  },
+                  "tags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "如 准时/细致，入库逗号拼接"
+                  },
+                  "isAnonymous": {
+                    "type": "integer",
+                    "enum": [
+                      0,
+                      1
+                    ],
+                    "description": "1 匿名展示"
+                  }
+                },
+                "required": [
+                  "orderId",
+                  "score"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "reviewId": {
+                          "type": "integer",
+                          "format": "int64",
+                          "example": 1
+                        },
+                        "ratingAvg": {
+                          "type": "number",
+                          "format": "double",
+                          "example": 4.92
+                        },
+                        "ratingCount": {
+                          "type": "integer",
+                          "example": 13
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/complaints": {
+      "post": {
+        "tags": [
+          "01-居民端"
+        ],
+        "summary": "R16 提交投诉",
+        "operationId": "R16",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "orderId": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "关联订单"
+                  },
+                  "type": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2,
+                      3,
+                      4,
+                      5
+                    ],
+                    "description": "1 服务态度 2 服务质量 3 乱收费 4 爽约 5 其他"
+                  },
+                  "content": {
+                    "type": "string",
+                    "description": "投诉描述，10—500 字"
+                  },
+                  "images": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "凭证"
+                  }
+                },
+                "required": [
+                  "orderId",
+                  "type",
+                  "content"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "complaintNo": {
+                          "type": "string",
+                          "example": "TS202611270001"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "example": 0
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/messages": {
+      "get": {
+        "tags": [
+          "01-居民端"
+        ],
+        "summary": "R17 站内消息",
+        "operationId": "R17",
+        "parameters": [
+          {
+            "name": "isRead",
+            "in": "query",
+            "description": "0 未读 1 已读",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "list": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/MessageVo"
+                          }
+                        },
+                        "unreadCount": {
+                          "type": "integer",
+                          "description": "未读条数",
+                          "example": 2
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/worker/profile": {
+      "put": {
+        "tags": [
+          "02-钟点工端"
+        ],
+        "summary": "W01 提交身份信息（模拟实名）",
+        "operationId": "W01",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "realName": {
+                    "type": "string",
+                    "description": "真实姓名"
+                  },
+                  "idCardNo": {
+                    "type": "string",
+                    "description": "18 位证件号，加密存储、页面脱敏"
+                  },
+                  "birthYear": {
+                    "type": "integer",
+                    "description": "出生年份"
+                  },
+                  "gender": {
+                    "type": "integer",
+                    "enum": [
+                      0,
+                      1,
+                      2
+                    ],
+                    "description": "0/1/2"
+                  },
+                  "intro": {
+                    "type": "string",
+                    "description": "个人简介"
+                  }
+                },
+                "required": [
+                  "realName",
+                  "idCardNo"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "auditStatus": {
+                          "type": "integer",
+                          "example": 0
+                        },
+                        "tip": {
+                          "type": "string",
+                          "example": "人工审核，1 个工作日内处理"
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/worker/health-cert": {
+      "put": {
+        "tags": [
+          "02-钟点工端"
+        ],
+        "summary": "W02 提交健康证",
+        "operationId": "W02",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "healthCertNo": {
+                    "type": "string",
+                    "description": "健康证号"
+                  },
+                  "healthCertUrl": {
+                    "type": "string",
+                    "description": "证件图片地址"
+                  },
+                  "healthCertExpire": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "有效期，到期前 30 天提醒"
+                  }
+                },
+                "required": [
+                  "healthCertNo",
+                  "healthCertUrl",
+                  "healthCertExpire"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "auditStatus": {
+                          "type": "integer",
+                          "example": 0
+                        },
+                        "daysToExpire": {
+                          "type": "integer",
+                          "example": 365
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/worker/skills": {
+      "put": {
+        "tags": [
+          "02-钟点工端"
+        ],
+        "summary": "W03 维护技能标签",
+        "operationId": "W03",
+        "description": "覆盖式保存；同一项目重复提交返回 40001。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "skillId": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "skillLevel": {
+                          "type": "integer",
+                          "description": "1 初级 2 中级 3 高级",
+                          "example": 2
+                        },
+                        "certUrl": {
+                          "type": "string",
+                          "description": "证书图片"
+                        }
+                      }
+                    },
+                    "description": "至少 1 项"
+                  }
+                },
+                "required": [
+                  "items"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "list": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/WorkerSkillVo"
+                          }
+                        },
+                        "desc": "技能列表"
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/worker/schedules": {
+      "put": {
+        "tags": [
+          "02-钟点工端"
+        ],
+        "summary": "W04 维护可服务时段",
+        "operationId": "W04",
+        "description": "同一星期内时段重叠返回 40021。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "weekday": {
+                          "type": "integer",
+                          "description": "1—7 周一至周日",
+                          "example": 1
+                        },
+                        "startTime": {
+                          "type": "string",
+                          "description": "HH:mm",
+                          "example": "08:00"
+                        },
+                        "endTime": {
+                          "type": "string",
+                          "description": "HH:mm",
+                          "example": "18:00"
+                        }
+                      }
+                    },
+                    "description": "至少 1 段"
+                  }
+                },
+                "required": [
+                  "items"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "list": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/WorkerScheduleVo"
+                          }
+                        },
+                        "desc": "时段列表"
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/worker/radius": {
+      "put": {
+        "tags": [
+          "02-钟点工端"
+        ],
+        "summary": "W05 设置服务半径",
+        "operationId": "W05",
+        "description": "未设置中心点时不进入推荐。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "serviceLng": {
+                    "type": "number",
+                    "format": "double",
+                    "description": "接单中心点经度"
+                  },
+                  "serviceLat": {
+                    "type": "number",
+                    "format": "double",
+                    "description": "接单中心点纬度"
+                  },
+                  "serviceRadius": {
+                    "type": "integer",
+                    "description": "最大半径",
+                    "example": 3000
+                  },
+                  "address": {
+                    "type": "string",
+                    "description": "中心点地址描述"
+                  }
+                },
+                "required": [
+                  "serviceLng",
+                  "serviceLat",
+                  "serviceRadius"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "serviceLng": {
+                          "type": "number",
+                          "format": "double"
+                        },
+                        "serviceLat": {
+                          "type": "number",
+                          "format": "double"
+                        },
+                        "serviceRadius": {
+                          "type": "integer"
+                        },
+                        "effective": {
+                          "type": "boolean",
+                          "description": "是否生效"
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/worker/demands": {
+      "get": {
+        "tags": [
+          "02-钟点工端"
+        ],
+        "summary": "W06 接单大厅",
+        "operationId": "W06",
+        "parameters": [
+          {
+            "name": "pageNum",
+            "in": "query",
+            "description": "页码，默认 1",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "每页条数，默认 10，上限 100",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          },
+          {
+            "name": "skillCode",
+            "in": "query",
+            "description": "按项目筛",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "maxDistance",
+            "in": "query",
+            "description": "只看该距离内的需求（米）",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "description": "分页结构",
+                      "properties": {
+                        "list": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/HallDemandVo"
+                          },
+                          "description": "当前页数据"
+                        },
+                        "total": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "总条数",
+                          "example": 10
+                        },
+                        "pageNum": {
+                          "type": "integer",
+                          "description": "页码",
+                          "example": 1
+                        },
+                        "pageSize": {
+                          "type": "integer",
+                          "description": "每页条数",
+                          "example": 10
+                        },
+                        "pages": {
+                          "type": "integer",
+                          "description": "总页数",
+                          "example": 1
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/worker/orders/accept": {
+      "post": {
+        "tags": [
+          "02-钟点工端"
+        ],
+        "summary": "W07 抢单 / 接受邀请",
+        "operationId": "W07",
+        "description": "已被抢返回 40020。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "demandId": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "待接需求"
+                  }
+                },
+                "required": [
+                  "demandId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "orderNo": {
+                          "type": "string",
+                          "example": "DD202611270003"
+                        },
+                        "orderStatus": {
+                          "type": "integer",
+                          "example": 1
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/worker/orders/{id}/status": {
+      "put": {
+        "tags": [
+          "02-钟点工端"
+        ],
+        "summary": "W08 履约状态变更",
+        "operationId": "W08",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "主键 ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "START",
+                      "FINISH"
+                    ],
+                    "description": "START 开始服务 / FINISH 提交完成"
+                  },
+                  "images": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "图片地址"
+                  }
+                },
+                "required": [
+                  "action"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "orderStatus": {
+                          "type": "integer",
+                          "description": "3 服务中 / 4 已完成",
+                          "example": 4
+                        },
+                        "finishTime": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/worker/incomes": {
+      "get": {
+        "tags": [
+          "02-钟点工端"
+        ],
+        "summary": "W09 收入与结算",
+        "operationId": "W09",
+        "parameters": [
+          {
+            "name": "startDate",
+            "in": "query",
+            "description": "开始日期",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "description": "结束日期",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "settleStatus",
+            "in": "query",
+            "description": "0 待结算 1 已结算",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "totalAmount": {
+                          "type": "number",
+                          "format": "double",
+                          "description": "成交额合计"
+                        },
+                        "totalPlatformFee": {
+                          "type": "number",
+                          "format": "double",
+                          "description": "平台抽成合计"
+                        },
+                        "totalIncome": {
+                          "type": "number",
+                          "format": "double",
+                          "description": "实得合计"
+                        },
+                        "orderCount": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "list": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/IncomeItemVo"
+                          },
+                          "description": "结算明细"
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/worker/reviews/{id}/reply": {
+      "put": {
+        "tags": [
+          "02-钟点工端"
+        ],
+        "summary": "W10 回复评价",
+        "operationId": "W10",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "主键 ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "replyContent": {
+                    "type": "string",
+                    "description": "回复内容，每条评价仅一次"
+                  }
+                },
+                "required": [
+                  "replyContent"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "replyTime": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "tags": [
+          "03-管理端"
+        ],
+        "summary": "M01 用户列表",
+        "operationId": "M01",
+        "parameters": [
+          {
+            "name": "pageNum",
+            "in": "query",
+            "description": "页码，默认 1",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "每页条数，默认 10，上限 100",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "手机号 / 昵称",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "0 禁用 1 正常",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "description": "分页结构",
+                      "properties": {
+                        "list": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/UserVo"
+                          },
+                          "description": "当前页数据"
+                        },
+                        "total": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "总条数",
+                          "example": 10
+                        },
+                        "pageNum": {
+                          "type": "integer",
+                          "description": "页码",
+                          "example": 1
+                        },
+                        "pageSize": {
+                          "type": "integer",
+                          "description": "每页条数",
+                          "example": 10
+                        },
+                        "pages": {
+                          "type": "integer",
+                          "description": "总页数",
+                          "example": 1
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/status": {
+      "put": {
+        "tags": [
+          "03-管理端"
+        ],
+        "summary": "M02 启用 / 禁用账号",
+        "operationId": "M02",
+        "description": "禁用后该账号登录返回 40010，并写 ops_log。",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "主键 ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "integer",
+                    "enum": [
+                      0,
+                      1
+                    ],
+                    "description": "0 禁用 1 启用"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "userId": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "status": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/workers/audits": {
+      "get": {
+        "tags": [
+          "03-管理端"
+        ],
+        "summary": "M03 待审核资质列表",
+        "operationId": "M03",
+        "parameters": [
+          {
+            "name": "pageNum",
+            "in": "query",
+            "description": "页码，默认 1",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "每页条数，默认 10，上限 100",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          },
+          {
+            "name": "auditStatus",
+            "in": "query",
+            "description": "0 待审 1 通过 2 驳回",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "description": "分页结构",
+                      "properties": {
+                        "list": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/AuditItemVo"
+                          },
+                          "description": "当前页数据"
+                        },
+                        "total": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "总条数",
+                          "example": 10
+                        },
+                        "pageNum": {
+                          "type": "integer",
+                          "description": "页码",
+                          "example": 1
+                        },
+                        "pageSize": {
+                          "type": "integer",
+                          "description": "每页条数",
+                          "example": 10
+                        },
+                        "pages": {
+                          "type": "integer",
+                          "description": "总页数",
+                          "example": 1
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/workers/{id}/audit": {
+      "put": {
+        "tags": [
+          "03-管理端"
+        ],
+        "summary": "M04 资质审核",
+        "operationId": "M04",
+        "description": "驳回时 auditRemark 必填，否则返回 40001。",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "主键 ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "auditStatus": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2
+                    ],
+                    "description": "1 通过 2 驳回"
+                  },
+                  "auditRemark": {
+                    "type": "string",
+                    "description": "驳回必填"
+                  }
+                },
+                "required": [
+                  "auditStatus"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "auditStatus": {
+                          "type": "integer"
+                        },
+                        "auditTime": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "auditAdminId": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "opsLogId": {
+                          "type": "integer",
+                          "format": "int64"
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/orders": {
+      "get": {
+        "tags": [
+          "03-管理端"
+        ],
+        "summary": "M05 订单列表",
+        "operationId": "M05",
+        "parameters": [
+          {
+            "name": "pageNum",
+            "in": "query",
+            "description": "页码，默认 1",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "每页条数，默认 10，上限 100",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          },
+          {
+            "name": "orderStatus",
+            "in": "query",
+            "description": "1—6",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 3
+            }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "订单号 / 手机号",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "description": "分页结构",
+                      "properties": {
+                        "list": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/OrderVo"
+                          },
+                          "description": "当前页数据"
+                        },
+                        "total": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "总条数",
+                          "example": 10
+                        },
+                        "pageNum": {
+                          "type": "integer",
+                          "description": "页码",
+                          "example": 1
+                        },
+                        "pageSize": {
+                          "type": "integer",
+                          "description": "每页条数",
+                          "example": 10
+                        },
+                        "pages": {
+                          "type": "integer",
+                          "description": "总页数",
+                          "example": 1
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/orders/{id}/dispatch": {
+      "put": {
+        "tags": [
+          "03-管理端"
+        ],
+        "summary": "M06 人工调度",
+        "operationId": "M06",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "主键 ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "workerId": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "指定接单钟点工"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "description": "调度原因"
+                  }
+                },
+                "required": [
+                  "workerId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "orderStatus": {
+                          "type": "integer"
+                        },
+                        "workerId": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "workerNickname": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/orders/{id}/refund": {
+      "post": {
+        "tags": [
+          "03-管理端"
+        ],
+        "summary": "M07 模拟退款",
+        "operationId": "M07",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "主键 ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "number",
+                    "format": "double",
+                    "description": "退款金额，≤ 订单金额"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "description": "退款原因"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "payNo": {
+                          "type": "string",
+                          "description": "退款流水"
+                        },
+                        "payStatus": {
+                          "type": "integer",
+                          "example": 3
+                        },
+                        "orderStatus": {
+                          "type": "integer",
+                          "description": "6 退款中 / 5 已取消",
+                          "example": 6
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/complaints": {
+      "get": {
+        "tags": [
+          "03-管理端"
+        ],
+        "summary": "M08 投诉工单列表",
+        "operationId": "M08",
+        "parameters": [
+          {
+            "name": "pageNum",
+            "in": "query",
+            "description": "页码，默认 1",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "每页条数，默认 10，上限 100",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "0—3",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "description": "分页结构",
+                      "properties": {
+                        "list": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/ComplaintVo"
+                          },
+                          "description": "当前页数据"
+                        },
+                        "total": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "总条数",
+                          "example": 10
+                        },
+                        "pageNum": {
+                          "type": "integer",
+                          "description": "页码",
+                          "example": 1
+                        },
+                        "pageSize": {
+                          "type": "integer",
+                          "description": "每页条数",
+                          "example": 10
+                        },
+                        "pages": {
+                          "type": "integer",
+                          "description": "总页数",
+                          "example": 1
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/complaints/{id}/handle": {
+      "put": {
+        "tags": [
+          "03-管理端"
+        ],
+        "summary": "M09 处理投诉",
+        "operationId": "M09",
+        "description": "置为已处理/已关闭时 result 必填。",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "主键 ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2,
+                      3
+                    ],
+                    "description": "1 处理中 2 已处理 3 已关闭"
+                  },
+                  "result": {
+                    "type": "string",
+                    "description": "处理结果"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "integer"
+                        },
+                        "handleTime": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "handlerName": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/notices": {
+      "post": {
+        "tags": [
+          "03-管理端"
+        ],
+        "summary": "M10 发布公告",
+        "operationId": "M10",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "标题"
+                  },
+                  "content": {
+                    "type": "string",
+                    "description": "正文"
+                  },
+                  "type": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2,
+                      3
+                    ],
+                    "description": "1 公告 2 轮播 3 帮助说明"
+                  },
+                  "status": {
+                    "type": "integer",
+                    "enum": [
+                      0,
+                      1
+                    ],
+                    "description": "0 下架 1 发布"
+                  },
+                  "publishTime": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "定时发布，为空立即发布"
+                  }
+                },
+                "required": [
+                  "title",
+                  "content",
+                  "type"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "noticeId": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "status": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/stats/overview": {
+      "get": {
+        "tags": [
+          "03-管理端"
+        ],
+        "summary": "M11 运营统计概览",
+        "operationId": "M11",
+        "description": "默认近 30 天。",
+        "parameters": [
+          {
+            "name": "startDate",
+            "in": "query",
+            "description": "开始日期",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "description": "结束日期",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "dimension",
+            "in": "query",
+            "description": "DAY / WEEK / MONTH",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DAY",
+                "WEEK",
+                "MONTH"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "demandCount": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "需求数",
+                          "example": 36
+                        },
+                        "orderCount": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "成单数",
+                          "example": 24
+                        },
+                        "gmv": {
+                          "type": "number",
+                          "format": "double",
+                          "description": "成交额（模拟）",
+                          "example": 4680.0
+                        },
+                        "goodRate": {
+                          "type": "number",
+                          "format": "double",
+                          "description": "好评率（4—5 星占比）",
+                          "example": 95.8
+                        },
+                        "complaintRate": {
+                          "type": "number",
+                          "format": "double",
+                          "description": "投诉率",
+                          "example": 2.1
+                        },
+                        "onlineWorkerCount": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "在岗钟点工数",
+                          "example": 2
+                        },
+                        "skillDistribution": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "example": "日常保洁"
+                              },
+                              "value": {
+                                "type": "integer",
+                                "format": "int64",
+                                "example": 12
+                              }
+                            }
+                          },
+                          "description": "服务项目分布"
+                        },
+                        "trend": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "date": {
+                                "type": "string",
+                                "example": "2026-11-25"
+                              },
+                              "demandCount": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "orderCount": {
+                                "type": "integer",
+                                "format": "int64"
+                              }
+                            }
+                          },
+                          "description": "按 dimension 的趋势"
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/roles": {
+      "get": {
+        "tags": [
+          "03-管理端"
+        ],
+        "summary": "M12 角色与权限",
+        "operationId": "M12",
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "roles": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/RoleVo"
+                          }
+                        },
+                        "permissionTree": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/PermissionVo"
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/roles/{id}/permissions": {
+      "put": {
+        "tags": [
+          "03-管理端"
+        ],
+        "summary": "M13 绑定角色权限",
+        "operationId": "M13",
+        "description": "全量覆盖式绑定；无权限调用返回 40300。",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "主键 ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "permissionIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "description": "全量覆盖"
+                  }
+                },
+                "required": [
+                  "permissionIds"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "roleId": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "permissionIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "format": "int64"
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/logs": {
+      "get": {
+        "tags": [
+          "03-管理端"
+        ],
+        "summary": "M14 操作日志",
+        "operationId": "M14",
+        "parameters": [
+          {
+            "name": "pageNum",
+            "in": "query",
+            "description": "页码，默认 1",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "每页条数，默认 10，上限 100",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "description": "操作人 ID",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "module",
+            "in": "query",
+            "description": "模块，如 worker_audit",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startTime",
+            "in": "query",
+            "description": "开始时间",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "endTime",
+            "in": "query",
+            "description": "结束时间",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一返回 Result<T>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一返回：HTTP 恒 200，业务成败看 code",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 成功；非 0 为业务错误码",
+                      "example": 0
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息",
+                      "example": "操作成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "description": "分页结构",
+                      "properties": {
+                        "list": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/OpsLogVo"
+                          },
+                          "description": "当前页数据"
+                        },
+                        "total": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "总条数",
+                          "example": 10
+                        },
+                        "pageNum": {
+                          "type": "integer",
+                          "description": "页码",
+                          "example": 1
+                        },
+                        "pageSize": {
+                          "type": "integer",
+                          "description": "每页条数",
+                          "example": 10
+                        },
+                        "pages": {
+                          "type": "integer",
+                          "description": "总页数",
+                          "example": 1
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "服务端时间戳",
+                      "example": 1795761000000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "登录接口返回的 token，填写时无需加 Bearer 前缀"
+      }
+    },
+    "schemas": {
+      "SkillVo": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "项目 ID",
+            "example": 1
+          },
+          "code": {
+            "type": "string",
+            "description": "项目编码",
+            "example": "CLEAN_BASIC"
+          },
+          "name": {
+            "type": "string",
+            "description": "项目名称",
+            "example": "日常保洁"
+          },
+          "category": {
+            "type": "string",
+            "description": "分类：保洁/清洗/照料/烹饪/其他",
+            "example": "保洁"
+          },
+          "basePrice": {
+            "type": "number",
+            "format": "double",
+            "description": "参考单价（元）",
+            "example": 45.0
+          },
+          "unit": {
+            "type": "string",
+            "description": "计费单位",
+            "example": "元/小时"
+          },
+          "description": {
+            "type": "string",
+            "description": "服务内容说明"
+          },
+          "sort": {
+            "type": "integer",
+            "description": "展示排序",
+            "example": 10
+          }
+        }
+      },
+      "WorkerCardVo": {
+        "type": "object",
+        "properties": {
+          "workerId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "钟点工档案 ID",
+            "example": 1
+          },
+          "nickname": {
+            "type": "string",
+            "description": "昵称",
+            "example": "王阿姨"
+          },
+          "avatar": {
+            "type": "string",
+            "description": "头像地址"
+          },
+          "skillTags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "技能标签",
+            "example": [
+              "日常保洁",
+              "家电清洗"
+            ]
+          },
+          "ratingAvg": {
+            "type": "number",
+            "format": "double",
+            "description": "平均星级",
+            "example": 4.9
+          },
+          "ratingCount": {
+            "type": "integer",
+            "description": "评价条数",
+            "example": 12
+          },
+          "workYears": {
+            "type": "integer",
+            "description": "从业年限",
+            "example": 6
+          },
+          "serviceRadius": {
+            "type": "integer",
+            "description": "服务半径（米）",
+            "example": 5000
+          },
+          "address": {
+            "type": "string",
+            "description": "接单中心点地址描述"
+          }
+        }
+      },
+      "AddressVo": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "地址 ID",
+            "example": 2
+          },
+          "contactName": {
+            "type": "string",
+            "description": "联系人",
+            "example": "陈女士"
+          },
+          "contactPhone": {
+            "type": "string",
+            "description": "联系电话",
+            "example": "138****0005"
+          },
+          "region": {
+            "type": "string",
+            "description": "行政区/小区",
+            "example": "增城区荔城街"
+          },
+          "detail": {
+            "type": "string",
+            "description": "详细地址",
+            "example": "荔城花园 3 栋 802"
+          },
+          "lng": {
+            "type": "number",
+            "format": "double",
+            "description": "经度",
+            "example": 113.264385
+          },
+          "lat": {
+            "type": "number",
+            "format": "double",
+            "description": "纬度",
+            "example": 23.129112
+          },
+          "isDefault": {
+            "type": "integer",
+            "description": "1 默认地址",
+            "example": 1
+          }
+        }
+      },
+      "DemandVo": {
+        "type": "object",
+        "properties": {
+          "demandId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "需求 ID",
+            "example": 11
+          },
+          "demandNo": {
+            "type": "string",
+            "description": "需求单号",
+            "example": "XQ202611260001"
+          },
+          "title": {
+            "type": "string",
+            "description": "标题",
+            "example": "周末深度保洁"
+          },
+          "description": {
+            "type": "string",
+            "description": "补充说明"
+          },
+          "skillIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "服务项目 ID 列表"
+          },
+          "skillNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "服务项目名称",
+            "example": [
+              "日常保洁",
+              "家电清洗"
+            ]
+          },
+          "addressText": {
+            "type": "string",
+            "description": "服务地址文本"
+          },
+          "serviceStart": {
+            "type": "string",
+            "format": "date-time",
+            "description": "期望开始时间",
+            "example": "2026-12-05 09:00:00"
+          },
+          "serviceEnd": {
+            "type": "string",
+            "format": "date-time",
+            "description": "期望结束时间",
+            "example": "2026-12-05 12:00:00"
+          },
+          "durationHours": {
+            "type": "number",
+            "format": "double",
+            "description": "预计时长（小时）",
+            "example": 3.0
+          },
+          "budget": {
+            "type": "number",
+            "format": "double",
+            "description": "预算",
+            "example": 150.0
+          },
+          "status": {
+            "type": "integer",
+            "description": "0 待推荐 1 已接单 2 服务中 3 已完成 4 已取消 5 已过期",
+            "example": 0
+          },
+          "statusText": {
+            "type": "string",
+            "description": "状态中文",
+            "example": "待推荐"
+          },
+          "candidateCount": {
+            "type": "integer",
+            "description": "候选数量",
+            "example": 3
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "创建时间"
+          }
+        }
+      },
+      "CandidateVo": {
+        "type": "object",
+        "properties": {
+          "workerId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "钟点工档案 ID",
+            "example": 1
+          },
+          "nickname": {
+            "type": "string",
+            "description": "昵称",
+            "example": "王阿姨"
+          },
+          "avatar": {
+            "type": "string",
+            "description": "头像"
+          },
+          "distance": {
+            "type": "integer",
+            "description": "距离（米）",
+            "example": 820
+          },
+          "scoreReview": {
+            "type": "number",
+            "format": "double",
+            "description": "评价维度得分 0-100",
+            "example": 92.0
+          },
+          "scoreFinish": {
+            "type": "number",
+            "format": "double",
+            "description": "完成率维度得分",
+            "example": 100.0
+          },
+          "scoreResponse": {
+            "type": "number",
+            "format": "double",
+            "description": "响应速度得分",
+            "example": 88.0
+          },
+          "scorePrice": {
+            "type": "number",
+            "format": "double",
+            "description": "价格匹配度得分",
+            "example": 90.0
+          },
+          "totalScore": {
+            "type": "number",
+            "format": "double",
+            "description": "加权总分",
+            "example": 92.6
+          },
+          "rankNo": {
+            "type": "integer",
+            "description": "排名",
+            "example": 1
+          }
+        }
+      },
+      "OrderVo": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "订单 ID",
+            "example": 3
+          },
+          "orderNo": {
+            "type": "string",
+            "description": "订单号",
+            "example": "DD202611230001"
+          },
+          "demandId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "来源需求 ID"
+          },
+          "skillName": {
+            "type": "string",
+            "description": "服务项目名称",
+            "example": "日常保洁"
+          },
+          "workerId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "钟点工档案 ID"
+          },
+          "workerNickname": {
+            "type": "string",
+            "description": "钟点工昵称",
+            "example": "王阿姨"
+          },
+          "residentNickname": {
+            "type": "string",
+            "description": "居民昵称"
+          },
+          "serviceStart": {
+            "type": "string",
+            "format": "date-time",
+            "description": "服务开始"
+          },
+          "serviceEnd": {
+            "type": "string",
+            "format": "date-time",
+            "description": "服务结束"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double",
+            "description": "订单金额",
+            "example": 195.0
+          },
+          "platformFee": {
+            "type": "number",
+            "format": "double",
+            "description": "平台抽成（模拟）",
+            "example": 19.5
+          },
+          "workerIncome": {
+            "type": "number",
+            "format": "double",
+            "description": "钟点工实得",
+            "example": 175.5
+          },
+          "payStatus": {
+            "type": "integer",
+            "description": "0 未支付 1 已支付 2 已退款",
+            "example": 1
+          },
+          "orderStatus": {
+            "type": "integer",
+            "description": "1 待支付 2 待服务 3 服务中 4 已完成 5 已取消 6 退款中",
+            "example": 2
+          },
+          "statusText": {
+            "type": "string",
+            "description": "状态中文",
+            "example": "待服务"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "下单时间"
+          }
+        }
+      },
+      "ComplaintVo": {
+        "type": "object",
+        "properties": {
+          "complaintId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "工单 ID"
+          },
+          "complaintNo": {
+            "type": "string",
+            "description": "投诉单号",
+            "example": "TS202611230001"
+          },
+          "orderId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "关联订单 ID"
+          },
+          "orderNo": {
+            "type": "string",
+            "description": "关联订单号"
+          },
+          "type": {
+            "type": "integer",
+            "description": "1 服务态度 2 服务质量 3 乱收费 4 爽约 5 其他",
+            "example": 2
+          },
+          "typeText": {
+            "type": "string",
+            "description": "类型中文"
+          },
+          "content": {
+            "type": "string",
+            "description": "投诉描述"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "凭证图片"
+          },
+          "status": {
+            "type": "integer",
+            "description": "0 待处理 1 处理中 2 已处理 3 已关闭",
+            "example": 0
+          },
+          "statusText": {
+            "type": "string",
+            "description": "状态中文"
+          },
+          "result": {
+            "type": "string",
+            "description": "处理结果"
+          },
+          "handlerName": {
+            "type": "string",
+            "description": "处理人"
+          },
+          "handleTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "处理时间"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "提交时间"
+          },
+          "overtime": {
+            "type": "boolean",
+            "description": "是否超 24 小时未处理"
+          }
+        }
+      },
+      "UserVo": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "用户 ID",
+            "example": 1
+          },
+          "phone": {
+            "type": "string",
+            "description": "手机号（脱敏）",
+            "example": "138****0001"
+          },
+          "nickname": {
+            "type": "string",
+            "description": "昵称",
+            "example": "陈女士"
+          },
+          "avatar": {
+            "type": "string",
+            "description": "头像"
+          },
+          "gender": {
+            "type": "integer",
+            "description": "0 未知 1 男 2 女",
+            "example": 2
+          },
+          "status": {
+            "type": "integer",
+            "description": "1 正常 0 禁用",
+            "example": 1
+          },
+          "roleCode": {
+            "type": "string",
+            "description": "RESIDENT / WORKER / ADMIN",
+            "example": "RESIDENT"
+          },
+          "roleName": {
+            "type": "string",
+            "description": "角色名称"
+          }
+        }
+      },
+      "AuditItemVo": {
+        "type": "object",
+        "properties": {
+          "workerId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "档案 ID",
+            "example": 2
+          },
+          "realName": {
+            "type": "string",
+            "description": "真实姓名",
+            "example": "李叔"
+          },
+          "nickname": {
+            "type": "string",
+            "description": "昵称"
+          },
+          "idCardNo": {
+            "type": "string",
+            "description": "身份证号（脱敏）",
+            "example": "4401831980****3312"
+          },
+          "healthCertNo": {
+            "type": "string",
+            "description": "健康证号"
+          },
+          "healthCertExpire": {
+            "type": "string",
+            "format": "date",
+            "description": "健康证有效期"
+          },
+          "expireDays": {
+            "type": "integer",
+            "description": "距到期天数",
+            "example": 45
+          },
+          "workYears": {
+            "type": "integer",
+            "description": "从业年限",
+            "example": 8
+          },
+          "auditStatus": {
+            "type": "integer",
+            "description": "0 待审 1 通过 2 驳回",
+            "example": 0
+          },
+          "auditRemark": {
+            "type": "string",
+            "description": "审核意见"
+          }
+        }
+      },
+      "OpsLogVo": {
+        "type": "object",
+        "properties": {
+          "logId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "日志 ID"
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "操作人 ID"
+          },
+          "roleCode": {
+            "type": "string",
+            "description": "操作人角色"
+          },
+          "module": {
+            "type": "string",
+            "description": "模块",
+            "example": "worker_audit"
+          },
+          "action": {
+            "type": "string",
+            "description": "动作",
+            "example": "APPROVE"
+          },
+          "targetId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "对象 ID"
+          },
+          "detail": {
+            "type": "string",
+            "description": "详情"
+          },
+          "ip": {
+            "type": "string",
+            "description": "客户端 IP",
+            "example": "127.0.0.1"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "发生时间"
+          }
+        }
+      },
+      "HallDemandVo": {
+        "type": "object",
+        "properties": {
+          "demandId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "需求 ID",
+            "example": 11
+          },
+          "demandNo": {
+            "type": "string",
+            "description": "需求单号",
+            "example": "XQ202611260001"
+          },
+          "title": {
+            "type": "string",
+            "description": "标题",
+            "example": "周末深度保洁"
+          },
+          "skillNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "服务项目"
+          },
+          "serviceStart": {
+            "type": "string",
+            "format": "date-time",
+            "description": "开始时间"
+          },
+          "serviceEnd": {
+            "type": "string",
+            "format": "date-time",
+            "description": "结束时间"
+          },
+          "durationHours": {
+            "type": "number",
+            "format": "double",
+            "description": "时长（小时）"
+          },
+          "budget": {
+            "type": "number",
+            "format": "double",
+            "description": "预算"
+          },
+          "distance": {
+            "type": "integer",
+            "description": "距离（米）",
+            "example": 820
+          }
+        }
+      },
+      "IncomeItemVo": {
+        "type": "object",
+        "properties": {
+          "orderNo": {
+            "type": "string",
+            "description": "订单号"
+          },
+          "settleNo": {
+            "type": "string",
+            "description": "结算单号"
+          },
+          "serviceStart": {
+            "type": "string",
+            "format": "date-time",
+            "description": "服务时间"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double",
+            "description": "订单金额"
+          },
+          "platformFee": {
+            "type": "number",
+            "format": "double",
+            "description": "平台抽成"
+          },
+          "income": {
+            "type": "number",
+            "format": "double",
+            "description": "实得"
+          },
+          "status": {
+            "type": "integer",
+            "description": "0 待结算 1 已结算",
+            "example": 1
+          },
+          "statusText": {
+            "type": "string",
+            "description": "状态中文"
+          }
+        }
+      },
+      "WorkerSkillVo": {
+        "type": "object",
+        "properties": {
+          "skillId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "服务项目 ID"
+          },
+          "skillCode": {
+            "type": "string",
+            "description": "项目编码"
+          },
+          "skillName": {
+            "type": "string",
+            "description": "项目名称"
+          },
+          "skillLevel": {
+            "type": "integer",
+            "description": "1 初级 2 中级 3 高级",
+            "example": 2
+          },
+          "certUrl": {
+            "type": "string",
+            "description": "证书图片"
+          }
+        }
+      },
+      "WorkerScheduleVo": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "时段 ID"
+          },
+          "weekday": {
+            "type": "integer",
+            "description": "1—7 周一至周日",
+            "example": 1
+          },
+          "startTime": {
+            "type": "string",
+            "description": "开始 HH:mm",
+            "example": "08:00"
+          },
+          "endTime": {
+            "type": "string",
+            "description": "结束 HH:mm",
+            "example": "18:00"
+          },
+          "status": {
+            "type": "integer",
+            "description": "1 生效 0 停用",
+            "example": 1
+          }
+        }
+      },
+      "RoleVo": {
+        "type": "object",
+        "properties": {
+          "roleId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "角色 ID"
+          },
+          "code": {
+            "type": "string",
+            "description": "角色编码",
+            "example": "RESIDENT"
+          },
+          "name": {
+            "type": "string",
+            "description": "角色名称",
+            "example": "居民"
+          },
+          "remark": {
+            "type": "string",
+            "description": "说明"
+          },
+          "permissionIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "已绑定权限点"
+          }
+        }
+      },
+      "PermissionVo": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "权限 ID"
+          },
+          "code": {
+            "type": "string",
+            "description": "权限编码",
+            "example": "worker:audit"
+          },
+          "name": {
+            "type": "string",
+            "description": "权限名称"
+          },
+          "type": {
+            "type": "integer",
+            "description": "1 菜单 2 按钮 3 接口",
+            "example": 2
+          },
+          "parentId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "父级 ID"
+          },
+          "sort": {
+            "type": "integer",
+            "description": "排序"
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionVo"
+            },
+            "description": "子权限"
+          }
+        }
+      },
+      "MessageVo": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "integer",
+            "description": "1 公告 2 轮播 3 帮助说明",
+            "example": 1
+          },
+          "content": {
+            "type": "string",
+            "description": "消息内容"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "时间"
+          },
+          "isRead": {
+            "type": "integer",
+            "description": "0 未读 1 已读",
+            "example": 0
+          }
+        }
+      }
+    }
+  }
+}
