@@ -23,7 +23,7 @@ knife4j:
 hk:
   jwt:
     secret: hkms-demo-secret-key-please-change-to-32-bytes-min-2026
-    expire-seconds: 7200
+    expire-seconds: 7200000
     refresh-seconds: 604800
   file:
     upload-path: D:/housekeeping/upload/
