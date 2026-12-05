@@ -26,5 +26,5 @@ spring:
 hk:
   jwt:
     secret: hkms-demo-secret-key-please-change-to-32-bytes-min-2026
-    expire-seconds: 7200          # 令牌有效期 2 小时
+    expire-seconds: 7200000          # 令牌有效期 2 小时
     refresh-seconds: 604800       # 刷新令牌 7 天
