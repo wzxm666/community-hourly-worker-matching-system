@@ -141,7 +141,7 @@ async function load() {
     Object.assign(health, { healthCertNo: detail.healthCertNo || '', healthCertExpire: detail.healthCertExpire || '', healthCertUrl: detail.healthCertUrl || '' })
     Object.assign(radius, { serviceLng: detail.serviceLng, serviceLat: detail.serviceLat, serviceRadius: detail.serviceRadius })
     skillRows.value = (detail.skills || []).map((s) => ({ ...s }))
-    schRows.value = (detail.schedules || []).map((s) => ({ ...s }))
+    schRows.value = (detail.schedules || []).map((s) => ({ ...s, start: s.startTime, end: s.endTime }))
     w.auditStatus = detail.auditStatus
   }
 }

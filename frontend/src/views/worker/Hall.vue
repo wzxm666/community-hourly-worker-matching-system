@@ -65,7 +65,7 @@ async function load() {
 }
 async function accept(row) {
   await ElMessageBox.confirm(`确认接受「${row.title}」？接单后请按约上门服务。`, '确认接单', { type: 'warning' })
-  const data = await workerApi.accept(row.id)
+  const data = await workerApi.accept(row.demandId)
   ElMessage.success(`接单成功，订单号 ${data.orderNo}`)
   load()
 }

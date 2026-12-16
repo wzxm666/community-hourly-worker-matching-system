@@ -15,6 +15,7 @@ import com.hkms.mapper.WorkerSkillMapper;
 import com.hkms.service.WorkerService;
 import com.hkms.vo.WorkerCardVo;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -79,13 +80,10 @@ public class WorkerServiceImpl implements WorkerService {
         List<WorkerCardVo> list = new ArrayList<>();
         for (WorkerProfile p : records) {
             WorkerCardVo vo = new WorkerCardVo();
-            vo.setWorkerId(p.getId());
-            vo.setRatingAvg(p.getRatingAvg());
-            vo.setRatingCount(p.getRatingCount());
-            vo.setWorkYears(p.getWorkYears());
-            vo.setServiceRadius(p.getServiceRadius());
-            vo.setAddress(p.getAddress());
+            // 同名字段一次拷完：ratingAvg / ratingCount / workYears / serviceRadius / address
+            BeanUtils.copyProperties(p, vo);
 
+            vo.setWorkerId(p.getId());   // 实体叫 id，VO 叫 workerId
             SysUser user = userMap.get(p.getUserId());
             if (user != null) {
                 vo.setNickname(user.getNickname());

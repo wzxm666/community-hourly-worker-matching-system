@@ -65,11 +65,11 @@ async function load() {
 async function change(row, action) {
   if (action === 'START') {
     await ElMessageBox.confirm('确认开始本次服务？', '开始服务', { type: 'info' })
-    await workerApi.changeStatus(row.id, { action })
+    await workerApi.changeStatus(row.orderId, { action })
     ElMessage.success('已开始服务')
   } else {
     await ElMessageBox.confirm('确认服务已完成？居民确认后将生成结算记录。', '提交完成', { type: 'warning' })
-    await workerApi.changeStatus(row.id, { action })
+    await workerApi.changeStatus(row.orderId, { action })
     ElMessage.success('已提交完成')
   }
   load()

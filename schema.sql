@@ -41,54 +41,6 @@ CREATE TABLE `sys_role` (
   KEY `idx_id` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='角色表';
 
--- ---------- sys_user_role：用户角色关联表 ----------
-DROP TABLE IF EXISTS `sys_user_role`;
-CREATE TABLE `sys_user_role` (
-  `id` BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT COMMENT '主键',
-  `user_id` BIGINT UNSIGNED NOT NULL COMMENT '用户 ID',
-  `role_id` BIGINT UNSIGNED NOT NULL COMMENT '角色 ID',
-  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '绑定时间',
-  KEY `idx_id` (`id`),
-  UNIQUE KEY `uk_user_role` (`user_id`, `role_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='用户角色关联表';
-
--- ---------- sys_permission：权限点表 ----------
-DROP TABLE IF EXISTS `sys_permission`;
-CREATE TABLE `sys_permission` (
-  `id` BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT COMMENT '主键',
-  `code` VARCHAR(64) UNIQUE NOT NULL COMMENT '权限编码，如 worker:audit',
-  `name` VARCHAR(64) NOT NULL COMMENT '权限名称',
-  `type` TINYINT NOT NULL DEFAULT 2 COMMENT '1 菜单 2 按钮 3 接口',
-  `url` VARCHAR(128) COMMENT '接口路径或前端路由',
-  `method` VARCHAR(10) COMMENT 'HTTP 方法',
-  `parent_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '父级权限 ID，0 为顶级',
-  `sort` INT NOT NULL DEFAULT 0 COMMENT '排序值',
-  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  KEY `idx_id` (`id`),
-  KEY `idx_parent` (`parent_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='权限点表';
-
--- ---------- sys_role_permission：角色权限关联表 ----------
-DROP TABLE IF EXISTS `sys_role_permission`;
-CREATE TABLE `sys_role_permission` (
-  `id` BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT COMMENT '主键',
-  `role_id` BIGINT UNSIGNED NOT NULL COMMENT '角色 ID',
-  `permission_id` BIGINT UNSIGNED NOT NULL COMMENT '权限点 ID',
-  KEY `idx_id` (`id`),
-  UNIQUE KEY `uk_role_perm` (`role_id`, `permission_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='角色权限关联表';
-
--- ---------- sys_param：系统参数表 ----------
-DROP TABLE IF EXISTS `sys_param`;
-CREATE TABLE `sys_param` (
-  `id` BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT COMMENT '主键',
-  `param_key` VARCHAR(64) UNIQUE NOT NULL COMMENT '参数键，如 weight.review',
-  `param_value` VARCHAR(200) NOT NULL COMMENT '参数值，统一以字符串存储后按类型解析',
-  `remark` VARCHAR(200) COMMENT '参数说明',
-  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  KEY `idx_id` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='系统参数表';
-
 -- ---------- skill：服务项目字典表 ----------
 DROP TABLE IF EXISTS `skill`;
 CREATE TABLE `skill` (
@@ -224,24 +176,6 @@ CREATE TABLE `demand_skill` (
   KEY `idx_skill` (`skill_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='需求技能表';
 
--- ---------- match_record：匹配记录表 ----------
-DROP TABLE IF EXISTS `match_record`;
-CREATE TABLE `match_record` (
-  `id` BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT COMMENT '主键',
-  `demand_id` BIGINT UNSIGNED NOT NULL COMMENT '需求单 ID',
-  `worker_id` BIGINT UNSIGNED NOT NULL COMMENT '候选钟点工档案 ID',
-  `total_score` DECIMAL(6,2) NOT NULL COMMENT '加权总分',
-  `score_review` DECIMAL(5,2) NOT NULL DEFAULT 0 COMMENT '评价维度得分',
-  `score_finish` DECIMAL(5,2) NOT NULL DEFAULT 0 COMMENT '完成率维度得分',
-  `score_response` DECIMAL(5,2) NOT NULL DEFAULT 0 COMMENT '响应速度维度得分',
-  `score_price` DECIMAL(5,2) NOT NULL DEFAULT 0 COMMENT '价格匹配度得分',
-  `rank_no` INT NOT NULL COMMENT '本次排名，从 1 开始',
-  `is_selected` TINYINT NOT NULL DEFAULT 0 COMMENT '1 表示被居民选中',
-  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '生成时间',
-  KEY `idx_id` (`id`),
-  KEY `idx_demand_rank` (`demand_id`, `rank_no`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='匹配记录表';
-
 -- ---------- service_order：订单表 ----------
 DROP TABLE IF EXISTS `service_order`;
 CREATE TABLE `service_order` (
@@ -287,23 +221,6 @@ CREATE TABLE `payment_record` (
   KEY `idx_id` (`id`),
   KEY `idx_order` (`order_id`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='支付流水表';
-
--- ---------- settlement_record：结算记录表 ----------
-DROP TABLE IF EXISTS `settlement_record`;
-CREATE TABLE `settlement_record` (
-  `id` BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT COMMENT '主键',
-  `settle_no` VARCHAR(32) UNIQUE NOT NULL COMMENT '结算单号',
-  `worker_id` BIGINT UNSIGNED NOT NULL COMMENT '钟点工档案 ID',
-  `order_id` BIGINT UNSIGNED NOT NULL COMMENT '订单 ID',
-  `amount` DECIMAL(10,2) NOT NULL COMMENT '结算金额（钟点工实得）',
-  `platform_fee` DECIMAL(10,2) NOT NULL DEFAULT 0 COMMENT '平台抽成',
-  `status` TINYINT NOT NULL DEFAULT 0 COMMENT '0 待结算 1 已结算',
-  `settle_time` DATETIME COMMENT '结算时间',
-  `remark` VARCHAR(100) COMMENT '备注',
-  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  KEY `idx_id` (`id`),
-  KEY `idx_worker_status` (`worker_id`, `status`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='结算记录表';
 
 -- ---------- review：评价表 ----------
 DROP TABLE IF EXISTS `review`;
@@ -356,27 +273,7 @@ CREATE TABLE `notice` (
   KEY `idx_id` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='公告表';
 
--- ---------- ops_log：操作日志表 ----------
-DROP TABLE IF EXISTS `ops_log`;
-CREATE TABLE `ops_log` (
-  `id` BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT COMMENT '主键',
-  `user_id` BIGINT UNSIGNED COMMENT '操作人 ID',
-  `role_code` VARCHAR(32) COMMENT '操作人角色编码',
-  `module` VARCHAR(32) NOT NULL COMMENT '模块，如 worker_audit',
-  `action` VARCHAR(32) NOT NULL COMMENT '动作，如 APPROVE / REJECT / LOGIN',
-  `target_id` BIGINT UNSIGNED COMMENT '操作对象 ID',
-  `detail` VARCHAR(500) COMMENT '操作详情',
-  `ip` VARCHAR(45) COMMENT '客户端 IP',
-  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '发生时间',
-  KEY `idx_id` (`id`),
-  KEY `idx_user_time` (`user_id`, `created_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='操作日志表';
-
 -- ---------- 外键约束 ----------
-ALTER TABLE `sys_user_role` ADD CONSTRAINT `fk_sys_user_role_user_id` FOREIGN KEY (`user_id`) REFERENCES `sys_user` (`id`);
-ALTER TABLE `sys_user_role` ADD CONSTRAINT `fk_sys_user_role_role_id` FOREIGN KEY (`role_id`) REFERENCES `sys_role` (`id`);
-ALTER TABLE `sys_role_permission` ADD CONSTRAINT `fk_sys_role_permission_role_id` FOREIGN KEY (`role_id`) REFERENCES `sys_role` (`id`);
-ALTER TABLE `sys_role_permission` ADD CONSTRAINT `fk_sys_role_permission_permission_id` FOREIGN KEY (`permission_id`) REFERENCES `sys_permission` (`id`);
 ALTER TABLE `worker_profile` ADD CONSTRAINT `fk_worker_profile_user_id` FOREIGN KEY (`user_id`) REFERENCES `sys_user` (`id`);
 ALTER TABLE `worker_skill` ADD CONSTRAINT `fk_worker_skill_worker_id` FOREIGN KEY (`worker_id`) REFERENCES `worker_profile` (`id`);
 ALTER TABLE `worker_skill` ADD CONSTRAINT `fk_worker_skill_skill_id` FOREIGN KEY (`skill_id`) REFERENCES `skill` (`id`);
@@ -386,21 +283,16 @@ ALTER TABLE `demand` ADD CONSTRAINT `fk_demand_resident_id` FOREIGN KEY (`reside
 ALTER TABLE `demand` ADD CONSTRAINT `fk_demand_address_id` FOREIGN KEY (`address_id`) REFERENCES `resident_address` (`id`);
 ALTER TABLE `demand_skill` ADD CONSTRAINT `fk_demand_skill_demand_id` FOREIGN KEY (`demand_id`) REFERENCES `demand` (`id`);
 ALTER TABLE `demand_skill` ADD CONSTRAINT `fk_demand_skill_skill_id` FOREIGN KEY (`skill_id`) REFERENCES `skill` (`id`);
-ALTER TABLE `match_record` ADD CONSTRAINT `fk_match_record_demand_id` FOREIGN KEY (`demand_id`) REFERENCES `demand` (`id`);
-ALTER TABLE `match_record` ADD CONSTRAINT `fk_match_record_worker_id` FOREIGN KEY (`worker_id`) REFERENCES `worker_profile` (`id`);
 ALTER TABLE `service_order` ADD CONSTRAINT `fk_service_order_demand_id` FOREIGN KEY (`demand_id`) REFERENCES `demand` (`id`);
 ALTER TABLE `service_order` ADD CONSTRAINT `fk_service_order_resident_id` FOREIGN KEY (`resident_id`) REFERENCES `sys_user` (`id`);
 ALTER TABLE `service_order` ADD CONSTRAINT `fk_service_order_worker_id` FOREIGN KEY (`worker_id`) REFERENCES `worker_profile` (`id`);
 ALTER TABLE `service_order` ADD CONSTRAINT `fk_service_order_skill_id` FOREIGN KEY (`skill_id`) REFERENCES `skill` (`id`);
 ALTER TABLE `payment_record` ADD CONSTRAINT `fk_payment_record_order_id` FOREIGN KEY (`order_id`) REFERENCES `service_order` (`id`);
 ALTER TABLE `payment_record` ADD CONSTRAINT `fk_payment_record_payer_id` FOREIGN KEY (`payer_id`) REFERENCES `sys_user` (`id`);
-ALTER TABLE `settlement_record` ADD CONSTRAINT `fk_settlement_record_worker_id` FOREIGN KEY (`worker_id`) REFERENCES `worker_profile` (`id`);
-ALTER TABLE `settlement_record` ADD CONSTRAINT `fk_settlement_record_order_id` FOREIGN KEY (`order_id`) REFERENCES `service_order` (`id`);
 ALTER TABLE `review` ADD CONSTRAINT `fk_review_order_id` FOREIGN KEY (`order_id`) REFERENCES `service_order` (`id`);
 ALTER TABLE `review` ADD CONSTRAINT `fk_review_resident_id` FOREIGN KEY (`resident_id`) REFERENCES `sys_user` (`id`);
 ALTER TABLE `review` ADD CONSTRAINT `fk_review_worker_id` FOREIGN KEY (`worker_id`) REFERENCES `worker_profile` (`id`);
 ALTER TABLE `complaint` ADD CONSTRAINT `fk_complaint_order_id` FOREIGN KEY (`order_id`) REFERENCES `service_order` (`id`);
-ALTER TABLE `ops_log` ADD CONSTRAINT `fk_ops_log_user_id` FOREIGN KEY (`user_id`) REFERENCES `sys_user` (`id`);
 
 SET FOREIGN_KEY_CHECKS = 1;
 
@@ -412,19 +304,6 @@ INSERT INTO `sys_role` (`code`, `name`, `remark`) VALUES
   ('RESIDENT', '居民用户', '发布需求、下单、评价'),
   ('WORKER', '钟点工', '接单、履约、查看收入'),
   ('ADMIN', '平台管理员', '审核、调度、统计、权限管理');
-
-INSERT INTO `sys_permission` (`code`, `name`, `type`, `url`, `method`, `parent_id`, `sort`) VALUES
-  ('user:list', '用户管理', 1, '/api/v1/admin/users', 'GET', 0, 0),
-  ('worker:audit', '资质审核', 2, '/api/v1/admin/workers/{id}/audit', 'PUT', 0, 0),
-  ('demand:list', '需求管理', 1, '/api/v1/admin/demands', 'GET', 0, 0),
-  ('order:dispatch', '订单调度', 2, '/api/v1/admin/orders/{id}/dispatch', 'PUT', 0, 0),
-  ('complaint:handle', '投诉处理', 2, '/api/v1/admin/complaints/{id}/handle', 'PUT', 0, 0),
-  ('notice:publish', '公告发布', 2, '/api/v1/admin/notices', 'POST', 0, 0),
-  ('stats:view', '统计看板', 1, '/api/v1/admin/stats/overview', 'GET', 0, 0),
-  ('rbac:manage', '权限管理', 1, '/api/v1/admin/roles', 'GET', 0, 0);
-
-INSERT INTO `sys_role_permission` (`role_id`, `permission_id`)
-  SELECT 3, p.id FROM `sys_permission` p;
 
 INSERT INTO `skill` (`code`, `name`, `category`, `base_price`, `unit`, `description`, `sort`) VALUES
   ('CLEAN_BASIC', '日常保洁', '保洁', 45.00, '元/小时', '日常保洁服务', 0),
@@ -438,23 +317,11 @@ INSERT INTO `skill` (`code`, `name`, `category`, `base_price`, `unit`, `descript
   ('CARE_PET', '宠物照护', '其他', 40.00, '元/小时', '宠物照护服务', 0),
   ('MOVE_HELP', '搬家协助', '其他', 70.00, '元/小时', '搬家协助服务', 0);
 
-INSERT INTO `sys_param` (`param_key`, `param_value`, `remark`) VALUES
-  ('weight.review', '40', '评价权重%'),
-  ('weight.finish', '25', '完成率权重%'),
-  ('weight.response', '20', '响应速度权重%'),
-  ('weight.price', '15', '价格匹配度权重%'),
-  ('recommend.topN', '10', '推荐条数'),
-  ('order.platform.fee.rate', '10', '平台抽成%'),
-  ('demand.expire.minutes', '120', '需求超时分钟'),
-  ('health.cert.warn.days', '30', '健康证提醒天数');
-
 -- 演示账号（口令均为 123456，BCrypt 哈希，仅用于教学演示）
 INSERT INTO `sys_user` (`phone`, `password`, `nickname`, `gender`, `role_code`, `status`) VALUES
   ('13800000001', '$2a$10$1/.H9NgGBDnrxt6KdBfWaO2CFU6DN6m2tOpYwkSf4N/tH8l6eQHVG', '演示居民01', 2, 'RESIDENT', 1),
   ('13800000002', '$2a$10$1/.H9NgGBDnrxt6KdBfWaO2CFU6DN6m2tOpYwkSf4N/tH8l6eQHVG', '演示钟点工01', 1, 'WORKER', 1),
   ('13800000000', '$2a$10$1/.H9NgGBDnrxt6KdBfWaO2CFU6DN6m2tOpYwkSf4N/tH8l6eQHVG', '演示管理员', 0, 'ADMIN', 1);
-
-INSERT INTO `sys_user_role` (`user_id`, `role_id`) VALUES (1, 1), (2, 2), (3, 3);
 
 INSERT INTO `worker_profile` (`user_id`, `real_name`, `audit_status`, `work_years`, `intro`,
   `service_lng`, `service_lat`, `service_radius`)

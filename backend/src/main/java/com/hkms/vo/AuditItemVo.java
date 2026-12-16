@@ -29,11 +29,14 @@ public class AuditItemVo {
     /** 有效期 */
     private LocalDate healthCertExpire;
 
-    /** 距到期天数 */
-    private Integer expireDays;
+    /** 距到期天数（前端按这个值给"即将到期"的标签上色，负数表示已过期） */
+    private Integer daysToExpire;
 
     /** 从业年限 */
     private Integer workYears;
+
+    /** 个人简介 */
+    private String intro;
 
     /** 0 待审 1 通过 2 驳回 */
     private Integer auditStatus;

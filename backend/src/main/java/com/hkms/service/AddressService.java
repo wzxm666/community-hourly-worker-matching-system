@@ -15,4 +15,10 @@ public interface AddressService {
 
     /** 新增一条地址，返回回填后的地址 ID */
     Long add(AddressSaveDto dto);
+
+    /** 修改地址：只能改自己的，返回修改后的地址 ID */
+    Long update(Long addressId, AddressSaveDto dto);
+
+    /** 删除地址（逻辑删除，deleted 置 1） */
+    void remove(Long addressId);
 }

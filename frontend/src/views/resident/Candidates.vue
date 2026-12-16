@@ -62,7 +62,7 @@ const loading = ref(false)
 
 async function loadInfo() {
   const data = await demandApi.list({ pageNum: 1, pageSize: 100 })
-  demand.value = data.list.find((d) => d.id === demandId) || null
+  demand.value = data.list.find((d) => d.demandId === demandId) || null
 }
 async function load(refresh = false) {
   loading.value = true

@@ -34,7 +34,7 @@
           <el-button v-if="row.orderStatus === 1" link type="primary" @click="pay(row)">模拟支付</el-button>
           <el-button v-if="[1, 2].includes(row.orderStatus)" link type="danger" @click="cancel(row)">取消</el-button>
           <el-button v-if="row.orderStatus === 3" link type="success" @click="finish(row)">确认完成</el-button>
-          <el-button v-if="row.orderStatus === 4 && !hasReview(row.id)" link type="warning" @click="openReview(row)">评价</el-button>
+          <el-button v-if="row.orderStatus === 4 && !hasReview(row.orderId)" link type="warning" @click="openReview(row)">评价</el-button>
           <el-button v-if="row.orderStatus === 4" link type="info" @click="$router.push('/app/complaint')">投诉</el-button>
         </template>
       </el-table-column>
@@ -134,7 +134,7 @@ function pay(row) {
 async function doPay() {
   paying.value = true
   try {
-    const data = await orderApi.pay({ orderId: current.value.id, channel: channel.value })
+    const data = await orderApi.pay({ orderId: current.value.orderId, channel: channel.value })
     ElMessage.success(`支付成功（模拟），流水号 ${data.payNo}`)
     payVisible.value = false
     load()
@@ -144,18 +144,18 @@ async function doPay() {
 }
 async function cancel(row) {
   const { value } = await ElMessageBox.prompt('请填写取消原因', '取消订单', { inputPlaceholder: '如 时间有变' })
-  const data = await orderApi.cancel(row.id, { cancelReason: value || '无' })
+  const data = await orderApi.cancel(row.orderId, { cancelReason: value || '无' })
   ElMessage.success(data.orderStatus === 6 ? '已取消，退款为模拟流程' : '订单已取消')
   load()
 }
 async function finish(row) {
   await ElMessageBox.confirm('确认本次服务已完成？确认后将生成结算记录并可按评价。', '确认完成', { type: 'warning' })
-  await orderApi.finish(row.id)
+  await orderApi.finish(row.orderId)
   ElMessage.success('已确认完成，欢迎评价')
   load()
 }
 function openReview(row) {
-  Object.assign(review, { orderId: row.id, score: 5, content: '', tags: [], isAnonymous: 0 })
+  Object.assign(review, { orderId: row.orderId, score: 5, content: '', tags: [], isAnonymous: 0 })
   reviewVisible.value = true
 }
 async function submitReview() {

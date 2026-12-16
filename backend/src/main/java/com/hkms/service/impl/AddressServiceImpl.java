@@ -2,6 +2,9 @@ package com.hkms.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.hkms.common.BizException;
+import com.hkms.common.BizMessages;
+import com.hkms.common.ErrorCode;
 import com.hkms.common.UserContext;
 import com.hkms.dto.AddressSaveDto;
 import com.hkms.entity.ResidentAddress;
@@ -62,5 +65,49 @@ public class AddressServiceImpl implements AddressService {
         addressMapper.insert(entity);           // 自增 id 会自动回填
 
         return entity.getId();
+    }
+
+    /** R05 修改地址：先按 id + userId 查，查不到就当成"不是你的地址" */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long update(Long addressId, AddressSaveDto dto) {
+        Long userId = UserContext.userId();
+
+        ResidentAddress old = addressMapper.selectOne(new LambdaQueryWrapper<ResidentAddress>()
+                .eq(ResidentAddress::getId, addressId)
+                .eq(ResidentAddress::getUserId, userId));
+        if (old == null) {
+            throw new BizException(ErrorCode.PARAM_ERROR, BizMessages.ADDRESS_NOT_FOUND);
+        }
+
+        Integer isDefault = Integer.valueOf(1).equals(dto.getIsDefault()) ? 1 : 0;
+        if (isDefault == 1) {
+            // 设成默认之前，先把其他的默认取消掉，保证同时只有一条默认地址
+            addressMapper.update(null, new LambdaUpdateWrapper<ResidentAddress>()
+                    .eq(ResidentAddress::getUserId, userId)
+                    .set(ResidentAddress::getIsDefault, 0));
+        }
+
+        ResidentAddress entity = new ResidentAddress();
+        BeanUtils.copyProperties(dto, entity);
+        entity.setId(addressId);
+        entity.setIsDefault(isDefault);
+        addressMapper.updateById(entity);
+
+        return addressId;
+    }
+
+    /** R06 删除地址：逻辑删除，只给本人的数据打标记 */
+    @Override
+    public void remove(Long addressId) {
+        Long userId = UserContext.userId();
+
+        ResidentAddress old = addressMapper.selectOne(new LambdaQueryWrapper<ResidentAddress>()
+                .eq(ResidentAddress::getId, addressId)
+                .eq(ResidentAddress::getUserId, userId));
+        if (old == null) {
+            throw new BizException(ErrorCode.PARAM_ERROR, BizMessages.ADDRESS_NOT_FOUND);
+        }
+        addressMapper.deleteById(addressId);   // 有 logic-delete 配置，这里实际是 update deleted = 1
     }
 }
