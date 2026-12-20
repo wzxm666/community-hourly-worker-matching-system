@@ -24,7 +24,7 @@
 - Spring Security + JWT（jjwt 0.12.5）无状态鉴权 + `@PreAuthorize` 方法级权限
 - Knife4j（OpenAPI 3）在线接口文档
 - Lombok、Bean Validation
-- Redis 依赖已引入，当前版本未使用缓存
+- Redis：Spring Cache 缓存技能字典（`@Cacheable`，30 分钟过期）+ Redisson 分布式锁（抢单、下单防并发）
 
 **前端**
 
@@ -45,8 +45,8 @@
 │   │   ├── entity/                数据库实体（11 个）
 │   │   ├── dto/ vo/               入参 / 出参对象
 │   │   ├── common/                统一返回、错误码、业务文案、用户上下文
-│   │   ├── config/                安全、MyBatis-Plus、Jackson、Knife4j 配置
-│   │   └── utils/                 JWT、密码加密工具
+│   │   ├── config/                安全、MyBatis-Plus、Jackson、Knife4j、Redis/Redisson 配置
+│   │   └── utils/                 JWT、密码加密、分布式锁工具
 │   ├── sql/                       增量迁移脚本
 │   └── pom.xml
 ├── frontend/                      前端工程（Vue 3 + Vite）
@@ -91,7 +91,7 @@
 | POST | `/demands` | 发布需求（校验技能、时段、时间合法性） |
 | GET | `/demands` | 我的需求列表（可按状态筛选） |
 | GET | `/demands/{id}/candidates` | 候选钟点工（硬过滤 + 加权排序取 topN） |
-| POST | `/orders` | 下单（校验需求状态 + 生成订单，一单一需求） |
+| POST | `/orders` | 下单（Redisson 分布式锁 + 条件更新，一单一需求） |
 | GET | `/orders` | 我的订单 |
 | PUT | `/orders/{id}/cancel` | 取消订单（区分已支付/未支付） |
 | PUT | `/orders/{id}/finish` | 确认完成 |
@@ -114,7 +114,7 @@
 | PUT | `/worker/schedules` | 保存可服务时段（校验时段合法） |
 | PUT | `/worker/radius` | 设置接单半径 |
 | GET | `/worker/demands` | 抢单大厅（可接需求列表） |
-| POST | `/worker/orders/accept` | 抢单（条件更新 + 唯一索引防重复接单） |
+| POST | `/worker/orders/accept` | 抢单（Redisson 分布式锁 + 条件更新 + 唯一索引防重复接单） |
 | PUT | `/worker/orders/{id}/status` | 开始服务 / 完成服务 |
 
 **管理端（2）**
@@ -130,8 +130,9 @@
 
 1. **候选推荐**：六条硬过滤（资质通过、健康证未过期、技能全覆盖、距离 ≤ 半径、排班覆盖时段、无撞单）→ 四维打分（评价 40%、完成率 25%、响应速度 20%、价格优势 15%）→ 取 top 10。距离用 Haversine 公式在内存中计算，权重配置在 `application.yml` 的 `hk.match.*`。
 2. **金额规则**：订单金额 = 主技能单价 × 时长；平台抽成 10%，钟点工实收 90%。
-3. **并发控制**：下单、抢单、支付、状态流转全部走「带条件的 UPDATE + 判断影响行数」，配合 `service_order.demand_id` 唯一索引，保证同一需求不会生成两条订单。
+3. **并发控制（两层）**：第一层用 Redisson 分布式锁（锁名 `hk:lock:demand:accept:{demandId}` / `hk:lock:demand:order:{demandId}`，抢不到锁 2 秒后报"当前操作人数较多"），同一需求同一时刻只放一个请求进来；第二层数据库兜底：下单、抢单、支付、状态流转全部走「带条件的 UPDATE + 判断影响行数」，配合 `service_order.demand_id` 唯一索引，保证同一需求不会生成两条订单。锁加在 Controller 层，等 Service 的 `@Transactional` 提交后才释放。
 4. **权限**：JWT 过滤器解析令牌写入 `SecurityContext`，角色映射为 `ROLE_XXX`；接口用 `@PreAuthorize("hasRole('RESIDENT'/'WORKER'/'ADMIN')")` 控制，userId 一律取自 `UserContext`，不接受前端传入。
+5. **缓存**：技能字典 `GET /skills` 用 Spring Cache + Redis 缓存（`@Cacheable(cacheNames="skills")`，key 为 `all` 或分类名，30 分钟过期）；服务项目是只读字典，避免每次首页都查库。
 
 ## 快速开始
 
@@ -149,7 +150,11 @@ mysql -u root -p < schema.sql
 | 13800000002 | 钟点工 | 演示钟点工（已过审，含技能与坐标） |
 | 13800000000 | 管理员 | 用于资质审核 |
 
-**2. 启动后端**
+**2. 启动 Redis**
+
+本机启动 Redis（默认 `localhost:6379`，与 `application-dev.yml` 的 `spring.data.redis.*` 一致）。技能字典缓存和抢单分布式锁都依赖它，未启动时 `/skills` 和抢单/下单接口会报错。
+
+**3. 启动后端**
 
 用 IDEA 打开 `backend`，确认 JDK 17、工作目录为 `backend`，运行 `com.hkms.HousekeepingApplication`；或直接运行打包好的 jar：
 
@@ -159,7 +164,7 @@ java -jar backend/target/housekeeping-match-1.0.0.jar
 
 接口地址 `http://localhost:8080/api/v1`，在线文档 `http://localhost:8080/api/v1/doc.html`。
 
-**3. 启动前端**
+**4. 启动前端**
 
 ```bash
 cd frontend

@@ -49,6 +49,8 @@ public final class BizMessages {
     public static final String DEMAND_NOT_PENDING = "该需求已不是待接单状态";
     /** 并发抢单失败：条件更新影响 0 行 */
     public static final String DEMAND_TAKEN = "手慢了，该需求已被其他钟点工接走";
+    /** 分布式锁没抢到：同一需求正在被其他请求处理 */
+    public static final String LOCK_BUSY = "当前操作人数较多，请稍后再试";
     /** 需求没有关联服务项目，算不出金额 */
     public static final String DEMAND_NO_SKILL = "需求缺少服务项目";
 

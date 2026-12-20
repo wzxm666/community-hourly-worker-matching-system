@@ -4,7 +4,7 @@
 
 ```
 backend/
-├─ pom.xml                                  Spring Boot 3.2.5 + MyBatis-Plus 3.5.7 + MySQL + Security + JWT + Knife4j
+├─ pom.xml                                  Spring Boot 3.2.5 + MyBatis-Plus 3.5.7 + MySQL + Security + JWT + Redis + Redisson + Knife4j
 └─ src/main/java/com/hkms/
    ├─ controller/   11 个 Controller，共 29 个接口
    ├─ service/      10 个业务接口 + impl 10 个实现类
@@ -13,8 +13,8 @@ backend/
    ├─ dto/          21 个输入类（XxxDto / XxxQueryDto）
    ├─ vo/           21 个输出类（XxxVo）
    ├─ common/       Result、PageResult、ErrorCode、BizMessages、BizException、UserContext、GlobalExceptionHandler
-   ├─ config/       Security、JWT 过滤器、MyBatis-Plus、Jackson、Knife4j、Redis、WebMvc、业务参数绑定
-   └─ utils/        JwtUtil、PasswordUtil
+   ├─ config/       Security、JWT 过滤器、MyBatis-Plus、Jackson、Knife4j、Redis、Redisson、WebMvc、业务参数绑定
+   └─ utils/        JwtUtil、PasswordUtil、DistributedLock
 ```
 
 包名 `com.hkms`，如需改名只需全文替换 `com.hkms`。
@@ -95,7 +95,7 @@ BizMessages      // 所有业务异常的中文文案集中在此（"码管码�
 | 文件 | 作用 |
 |---|---|
 | `application.yml` | 8080 端口、`context-path: /api/v1`、Jackson 时间格式、MyBatis-Plus（逻辑删除、驼峰映射、SQL 日志）、Knife4j、`hk.*` 业务参数 |
-| `application-dev.yml` | 开发环境：MySQL 连接（库 `housekeeping_match`）、JWT 密钥与有效期 |
+| `application-dev.yml` | 开发环境：MySQL 连接（库 `housekeeping_match`）、Redis 连接（`localhost:6379`）、JWT 密钥与有效期 |
 | `application-prod.yml` | 生产环境：连接池加大、SQL 日志关闭、Knife4j 关闭 |
 | `logback-spring.xml` | 控制台 + `logs/hkms.log` 按天滚动 + `logs/error.log` |
 
@@ -109,7 +109,9 @@ BizMessages      // 所有业务异常的中文文案集中在此（"码管码�
 | `config/MybatisPlusConfig` | 分页插件（单页上限 100 条） |
 | `config/MyMetaObjectHandler` | 自动填充 `createdAt` |
 | `config/JacksonConfig` | 时间格式统一；**只保留 `JacksonCustomizer`，不要再手写 `ObjectMapper` Bean**，否则会覆盖 Boot 自动配置导致时间反序列化失败 |
-| `config/RedisConfig` | `RedisTemplate<String,Object>`（依赖已引入，当前业务未使用缓存） |
+| `config/RedisConfig` | `@EnableCaching` 开启缓存；`RedisTemplate<String,Object>`（key 字符串、value JSON，支持 LocalDateTime）；`RedisCacheManager`（默认 30 分钟过期）。`SkillServiceImpl.getSkillList` 上用 `@Cacheable(cacheNames="skills", key=分类或 all)` 缓存服务项目字典 |
+| `config/RedissonConfig` | 创建 `RedissonClient`（单机模式，读 `spring.data.redis.*`），供分布式锁使用 |
+| `utils/DistributedLock` | `executeWithLock(lockKey, waitSeconds, leaseSeconds, action)`：`RLock.tryLock` 加锁，`finally` 里校验 `isHeldByCurrentThread()` 后解锁。`WorkerSelfController.accept`（锁 `hk:lock:demand:accept:{demandId}`）与 `OrderController.create`（锁 `hk:lock:demand:order:{demandId}`）调用；加在 Controller 层是为了等 Service 事务提交后再释放锁 |
 | `config/Knife4jConfig` | 在线文档分组 + Bearer 认证按钮 |
 | `config/WebMvcConfig` | 允许 5173 跨域、`/upload/**` 映射本地上传目录 |
 | `config/HkProperties` | `hk.*` 参数绑定：权重 40/25/20/15、topN 10、抽成 0.10、需求超时 120 分钟、健康证提醒 30 天、默认半径 3000 |

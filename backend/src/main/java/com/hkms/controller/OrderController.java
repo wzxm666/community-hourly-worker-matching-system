@@ -6,6 +6,7 @@ import com.hkms.dto.OrderCancelDto;
 import com.hkms.dto.OrderCreateDto;
 import com.hkms.dto.OrderQueryDto;
 import com.hkms.service.OrderService;
+import com.hkms.utils.DistributedLock;
 import com.hkms.vo.OrderCancelVo;
 import com.hkms.vo.OrderCreateVo;
 import com.hkms.vo.OrderFinishVo;
@@ -36,13 +37,17 @@ import org.springframework.web.bind.annotation.RestController;
 public class OrderController {
 
     private final OrderService orderService;
+    private final DistributedLock distributedLock;
 
-    /** R10 居民下单（选中候选里的某个钟点工） */
+    /** R10 居民下单（用 Redis 分布式锁防止同一需求被重复提交生成两笔订单） */
     @Operation(summary = "R10 邀请下单")
     @PostMapping
     @PreAuthorize("hasRole('RESIDENT')")
     public Result<OrderCreateVo> create(@RequestBody @Valid OrderCreateDto dto) {
-        return Result.ok(orderService.create(dto));
+        return Result.ok(distributedLock.executeWithLock(
+                "hk:lock:demand:order:" + dto.getDemandId(),
+                2, 15,
+                () -> orderService.create(dto)));
     }
 
     /** R11 我的订单：居民返回自己下的单，钟点工返回自己接的单 */

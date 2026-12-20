@@ -13,6 +13,7 @@ import com.hkms.dto.WorkerSkillSaveDto;
 import com.hkms.service.DemandService;
 import com.hkms.service.OrderService;
 import com.hkms.service.WorkerProfileService;
+import com.hkms.utils.DistributedLock;
 import com.hkms.vo.HallDemandVo;
 import com.hkms.vo.OrderFinishVo;
 import com.hkms.vo.WorkerProfileVo;
@@ -47,6 +48,7 @@ public class WorkerSelfController {
     private final WorkerProfileService workerProfileService;
     private final DemandService demandService;
     private final OrderService orderService;
+    private final DistributedLock distributedLock;
 
     /** W01 我的资质详情 */
     @Operation(summary = "W01 我的资质详情")
@@ -100,11 +102,16 @@ public class WorkerSelfController {
         return Result.ok(demandService.pageHall(query));
     }
 
-    /** W08 接单 */
+    /** W08 接单（用 Redis 分布式锁防止两个钟点工同时抢同一单） */
     @Operation(summary = "W08 接单")
     @PostMapping("/orders/accept")
     public Result<Map<String, Object>> accept(@RequestBody @Valid OrderAcceptDto dto) {
-        return Result.ok(orderService.accept(dto.getDemandId()));
+        // 锁的名字带上需求 ID：同一个需求互斥，不同需求互不影响
+        // 锁加在 Controller 层：Service 的 @Transactional 提交后才返回这里释放锁，避免"还没提交就放锁"
+        return Result.ok(distributedLock.executeWithLock(
+                "hk:lock:demand:accept:" + dto.getDemandId(),
+                2, 15,
+                () -> orderService.accept(dto.getDemandId())));
     }
 
     /** W09 推进订单状态：START 开始服务 / FINISH 提交完成 */
