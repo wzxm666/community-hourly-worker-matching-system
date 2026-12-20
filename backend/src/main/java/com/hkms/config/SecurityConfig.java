@@ -42,7 +42,7 @@ public class SecurityConfig {
     /** 无需令牌的路径（注意：context-path 已是 /api/v1，这里不写前缀） */
     private static final String[] WHITE_LIST = {
             "/auth/login", "/auth/register",
-            "/skills", "/workers",
+            "/skills", "/workers", "/workers/ranking",
             "/doc.html", "/webjars/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-resources/**",
             "/upload/**", "/error"
     };

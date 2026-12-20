@@ -759,6 +759,38 @@
         }
       }
     },
+    "/workers/ranking": {
+      "get": {
+        "tags": [
+          "worker-controller"
+        ],
+        "operationId": "ranking",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListWorkerRankVo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/worker/detail": {
       "get": {
         "tags": [
@@ -1866,6 +1898,59 @@
           }
         },
         "description": "钟点工卡片（公开档案）"
+      },
+      "ResultListWorkerRankVo": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkerRankVo"
+            }
+          },
+          "timestamp": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "WorkerRankVo": {
+        "type": "object",
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "workerId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nickname": {
+            "type": "string"
+          },
+          "avatar": {
+            "type": "string"
+          },
+          "ratingAvg": {
+            "type": "number"
+          },
+          "orderCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "score": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "钟点工排行榜条目"
       },
       "ResultWorkerProfileVo": {
         "type": "object",

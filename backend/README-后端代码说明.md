@@ -6,14 +6,15 @@
 backend/
 ├─ pom.xml                                  Spring Boot 3.2.5 + MyBatis-Plus 3.5.7 + MySQL + Security + JWT + Redis + Redisson + Knife4j
 └─ src/main/java/com/hkms/
-   ├─ controller/   11 个 Controller，共 29 个接口
-   ├─ service/      10 个业务接口 + impl 10 个实现类
+   ├─ controller/   11 个 Controller，共 30 个接口
+   ├─ service/      11 个业务接口 + impl 11 个实现类
    ├─ mapper/       11 个 BaseMapper（无手写 CRUD SQL）
    ├─ entity/       11 个实体类，对应 schema.sql 中的业务表
    ├─ dto/          21 个输入类（XxxDto / XxxQueryDto）
-   ├─ vo/           21 个输出类（XxxVo）
+   ├─ vo/           22 个输出类（XxxVo）
    ├─ common/       Result、PageResult、ErrorCode、BizMessages、BizException、UserContext、GlobalExceptionHandler
    ├─ config/       Security、JWT 过滤器、MyBatis-Plus、Jackson、Knife4j、Redis、Redisson、WebMvc、业务参数绑定
+   ├─ mq/           RankMessageProducer、RankMessageConsumer（Redis Stream 消息队列）
    └─ utils/        JwtUtil、PasswordUtil、DistributedLock
 ```
 
@@ -60,14 +61,14 @@ backend/
 
 校验用 `jakarta.validation`，注解里的提示文案属于「参数格式层」，与业务规则层的 `BizMessages` 分开。
 
-## 输出类（vo，21 个）
+## 输出类（vo，22 个）
 
 - 认证与资料：`LoginVo`、`UserVo`
 - 基础数据：`SkillVo`、`AddressVo`、`WorkerCardVo`
 - 需求与候选：`DemandVo`、`DemandCreateVo`、`CandidateVo`、`CandidateListVo`、`HallDemandVo`
 - 交易：`OrderVo`、`OrderCreateVo`、`OrderCancelVo`、`OrderFinishVo`、`PaymentVo`
 - 评价：`ReviewVo`、`ReviewCreateVo`
-- 钟点工：`WorkerProfileVo`、`WorkerSkillVo`、`WorkerScheduleVo`
+- 钟点工：`WorkerProfileVo`、`WorkerSkillVo`、`WorkerScheduleVo`、`WorkerRankVo`（排行榜条目）
 - 管理端：`AuditItemVo`
 
 约定：
@@ -115,6 +116,10 @@ BizMessages      // 所有业务异常的中文文案集中在此（"码管码�
 | `config/Knife4jConfig` | 在线文档分组 + Bearer 认证按钮 |
 | `config/WebMvcConfig` | 允许 5173 跨域、`/upload/**` 映射本地上传目录 |
 | `config/HkProperties` | `hk.*` 参数绑定：权重 40/25/20/15、topN 10、抽成 0.10、需求超时 120 分钟、健康证提醒 30 天、默认半径 3000 |
+| `mq/RankMessageProducer` | 排行榜更新消息的生产者：`send(workerId, event)` 往 Redis Stream `hk:mq:worker-rank` 发消息，失败只打日志；`sendAfterCommit(...)` 挂在事务 `afterCommit` 上，等数据库提交后再发 |
+| `mq/RankMessageConsumer` | 消费者：`@PostConstruct` 创建消费组 `rank-group`；`@Scheduled(fixedDelay = 1500)` 轮询 `XREADGROUP`，按 workerId 刷新排行榜后 `XACK` 确认 |
+| `service/LeaderboardServiceImpl` | 排行榜：ZSet `hk:rank:worker`，得分 = 平均星级 × 20 + 完成订单数；`refreshWorker`（单条刷新）、`rebuildAll`（全量重建）、`topN`（ZREVRANGE 取前 N 名 + 两段式批量查昵称头像） |
+| `utils/DistributedLock` | 重写：加锁工具 `executeWithLock(lockKey, waitSeconds, leaseSeconds, action)`，用 Redisson `RLock.tryLock` 加锁，`finally` 里校验 `isHeldByCurrentThread()` 后解锁；调用点：`WorkerSelfController.accept`（`hk:lock:demand:accept:{demandId}`）、`OrderController.create`（`hk:lock:demand:order:{demandId}`） |
 
 ## 启动方式
 

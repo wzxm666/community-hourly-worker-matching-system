@@ -24,6 +24,7 @@ import com.hkms.mapper.ServiceOrderMapper;
 import com.hkms.mapper.SkillMapper;
 import com.hkms.mapper.SysUserMapper;
 import com.hkms.mapper.WorkerProfileMapper;
+import com.hkms.mq.RankMessageProducer;
 import com.hkms.service.OrderService;
 import com.hkms.vo.OrderCancelVo;
 import com.hkms.vo.OrderCreateVo;
@@ -66,6 +67,7 @@ public class OrderServiceImpl implements OrderService {
     private final SysUserMapper sysUserMapper;
     private final WorkerProfileMapper workerProfileMapper;
     private final HkProperties properties;
+    private final RankMessageProducer rankMessageProducer;
 
     private static final Map<Integer, String> ORDER_STATUS_TEXT = Map.of(
             1, "待支付",
@@ -272,6 +274,8 @@ public class OrderServiceImpl implements OrderService {
         }
         completeDemand(order.getDemandId());
         addWorkerOrderCount(order.getWorkerId());
+        // 订单完成，完成单数变了 → 发消息给队列，异步刷新排行榜（事务提交后才发）
+        rankMessageProducer.sendAfterCommit(order.getWorkerId(), "FINISH");
 
         OrderFinishVo vo = new OrderFinishVo();
         vo.setOrderStatus(4);
@@ -365,6 +369,8 @@ public class OrderServiceImpl implements OrderService {
             }
             completeDemand(order.getDemandId());
             addWorkerOrderCount(order.getWorkerId());
+            // 钟点工提交完成，完成单数变了 → 发消息给队列，异步刷新排行榜
+            rankMessageProducer.sendAfterCommit(order.getWorkerId(), "FINISH");
         }
 
         OrderFinishVo vo = new OrderFinishVo();

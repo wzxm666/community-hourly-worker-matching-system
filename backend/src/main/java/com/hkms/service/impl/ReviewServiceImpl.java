@@ -12,6 +12,7 @@ import com.hkms.entity.WorkerProfile;
 import com.hkms.mapper.ReviewMapper;
 import com.hkms.mapper.ServiceOrderMapper;
 import com.hkms.mapper.WorkerProfileMapper;
+import com.hkms.mq.RankMessageProducer;
 import com.hkms.service.ReviewService;
 import com.hkms.vo.ReviewCreateVo;
 import java.math.BigDecimal;
@@ -33,6 +34,7 @@ public class ReviewServiceImpl implements ReviewService {
     private final ReviewMapper reviewMapper;
     private final ServiceOrderMapper orderMapper;
     private final WorkerProfileMapper workerProfileMapper;
+    private final RankMessageProducer rankMessageProducer;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -85,6 +87,8 @@ public class ReviewServiceImpl implements ReviewService {
 
             vo.setRatingAvg(newAvg);
             vo.setRatingCount(newCount);
+            // 评价后平均星级变了 → 发消息给队列，异步刷新排行榜（事务提交后才发，消费者才能查到新评分）
+            rankMessageProducer.sendAfterCommit(worker.getId(), "REVIEW");
         }
         return vo;
     }
