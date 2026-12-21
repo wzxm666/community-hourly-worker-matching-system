@@ -275,20 +275,14 @@ public class WorkerProfileServiceImpl implements WorkerProfileService {
     public void saveRadius(WorkerRadiusDto dto) {
         WorkerProfile profile = requireProfile();
 
-        // 定位/联想选中时前端已带经纬度，直接用；否则按地址调腾讯地图解析
-        BigDecimal lng = dto.getServiceLng();
-        BigDecimal lat = dto.getServiceLat();
-        if (lng == null || lat == null) {
-            BigDecimal[] lngLat = tencentMapGeocoder.geocode(dto.getAddress());
-            lng = lngLat[0];
-            lat = lngLat[1];
-        }
+        // 地址 → 经纬度（解析失败会抛 BizException，提示用户写详细点）
+        BigDecimal[] lngLat = tencentMapGeocoder.geocode(dto.getAddress());
 
         WorkerProfile update = new WorkerProfile();
         update.setId(profile.getId());
         update.setAddress(dto.getAddress().trim());
-        update.setServiceLng(lng);
-        update.setServiceLat(lat);
+        update.setServiceLng(lngLat[0]);
+        update.setServiceLat(lngLat[1]);
         update.setServiceRadius(dto.getServiceRadius());
         workerProfileMapper.updateById(update);
     }
