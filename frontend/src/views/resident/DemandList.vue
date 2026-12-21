@@ -27,7 +27,7 @@
       </el-table-column>
       <el-table-column label="操作" width="150" fixed="right">
         <template #default="{ row }">
-          <el-button v-if="row.status === 0" link type="primary" @click="$router.push(`/app/candidates/${row.id}`)">查看候选</el-button>
+          <el-button v-if="row.status === 0" link type="primary" @click="$router.push(`/app/candidates/${row.demandId}`)">查看候选</el-button>
           <el-button v-else link type="primary" @click="$router.push('/app/order')">查看订单</el-button>
         </template>
       </el-table-column>
