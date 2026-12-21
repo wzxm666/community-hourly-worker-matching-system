@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.hkms.common.BizException;
 import com.hkms.common.BizMessages;
 import com.hkms.common.ErrorCode;
+import com.hkms.common.TencentMapGeocoder;
 import com.hkms.common.UserContext;
 import com.hkms.config.HkProperties;
 import com.hkms.dto.WorkerHealthCertDto;
@@ -25,6 +26,7 @@ import com.hkms.service.WorkerProfileService;
 import com.hkms.vo.WorkerProfileVo;
 import com.hkms.vo.WorkerScheduleVo;
 import com.hkms.vo.WorkerSkillVo;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -59,6 +61,7 @@ public class WorkerProfileServiceImpl implements WorkerProfileService {
     private final SkillMapper skillMapper;
     private final SysUserMapper sysUserMapper;
     private final HkProperties properties;
+    private final TencentMapGeocoder tencentMapGeocoder;
 
     private static final DateTimeFormatter HH_MM = DateTimeFormatter.ofPattern("HH:mm");
 
@@ -267,16 +270,19 @@ public class WorkerProfileServiceImpl implements WorkerProfileService {
         }
     }
 
-    /** W06 保存接单中心与服务半径 */
+    /** W06 保存接单中心与服务半径：只收中文地址，经纬度由腾讯地图自动解析 */
     @Override
     public void saveRadius(WorkerRadiusDto dto) {
         WorkerProfile profile = requireProfile();
 
+        // 地址 → 经纬度（解析失败会抛 BizException，提示用户写详细点）
+        BigDecimal[] lngLat = tencentMapGeocoder.geocode(dto.getAddress());
+
         WorkerProfile update = new WorkerProfile();
         update.setId(profile.getId());
-        update.setServiceLng(dto.getServiceLng());
-        update.setServiceLat(dto.getServiceLat());
-        update.setAddress(dto.getAddress());
+        update.setAddress(dto.getAddress().trim());
+        update.setServiceLng(lngLat[0]);
+        update.setServiceLat(lngLat[1]);
         update.setServiceRadius(dto.getServiceRadius());
         workerProfileMapper.updateById(update);
     }

@@ -17,6 +17,7 @@ public class HkProperties {
     private Worker worker = new Worker();
     private Token token = new Token();
     private File file = new File();
+    private TencentMap tencentMap = new TencentMap();
     private Jwt jwt = new Jwt();
 
     @Data
@@ -67,6 +68,12 @@ public class HkProperties {
         private String accessPrefix = "/upload/";
         /** 允许扩展名，逗号分隔 */
         private String allowedExt = "jpg,jpeg,png,webp";
+    }
+
+    @Data
+    public static class TencentMap {
+        /** 腾讯位置服务 Key（地址转经纬度用） */
+        private String key = "";
     }
 
     @Data

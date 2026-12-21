@@ -29,14 +29,12 @@ npm run build        # 产物在 dist/
 
 > 页面顶部的"模拟数据"标签是写死的提示文案，不代表当前是否走 Mock；真正生效的是 `.env` 里的开关。
 
-**腾讯地图（可选）**：`.env` 中 `VITE_TENCENT_MAP_KEY` 填上到 https://lbs.qq.com 免费申请的 Web 端（JS API）Key 后，「资质与技能 → 接单范围」会用腾讯地图展示接单中心（点击地图选点 + 蓝色圆圈显示服务半径，并自动逆地址解析出中文地址）；不填 Key 时自动降级为广州 11 区下拉选择，功能不受影响。改完 `.env` 需重启 `npm run dev`。
+**腾讯地图地址解析（后端负责）**：「资质与技能 → 接单范围」只需填写中文地址（如“广州市增城区荔城街荔乡路XX号”）+ 拖动最大半径滑块，保存时后端调用腾讯位置服务地理编码接口把地址换成经纬度存库，订单匹配时自动按经纬度计算距离。Key 配在后端 `application.yml` 的 `hk.tencent-map.key`（也可用环境变量 `TENCENT_MAP_KEY` 覆盖），前端不再需要配置 Key，也不显示地图。腾讯接口不可用时自动退化为按广州 11 区区中心定位。
 
 ## 目录结构
 
 ```
 frontend/
-├─ .env                    # VITE_USE_MOCK 开关、VITE_TENCENT_MAP_KEY（腾讯地图 Key）
-├─ src/components/TencentMapPicker.vue  # 腾讯地图选点组件（无 Key 自动降级为选区域）
 ├─ vite.config.js          # 别名 @ 与 /api 代理
 └─ src/
    ├─ main.js / App.vue / style.css
