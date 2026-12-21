@@ -24,7 +24,7 @@
 - Spring Security + JWT（jjwt 0.12.5）无状态鉴权 + `@PreAuthorize` 方法级权限
 - Knife4j（OpenAPI 3）在线接口文档
 - Lombok、Bean Validation
-- Redis：Spring Cache 缓存技能字典（`@Cacheable`，30 分钟过期）+ Redisson 分布式锁（抢单、下单防并发）+ Redis Stream 消息队列（排行榜异步更新）+ Redis ZSet 排行榜
+- Redis：Spring Cache 缓存技能字典（`@Cacheable`，30 分钟过期）+ Redisson 分布式锁（抢单、下单防并发）+ Redis Stream 消息队列（周榜异步更新）+ Redis ZSet 周榜（每周一 00:00 结算清零）
 
 **前端**
 
@@ -46,7 +46,8 @@
 │   │   ├── dto/ vo/               入参 / 出参对象
 │   │   ├── common/                统一返回、错误码、业务文案、用户上下文
 │   │   ├── config/                安全、MyBatis-Plus、Jackson、Knife4j、Redis/Redisson 配置
-│   │   ├── mq/                    Redis Stream 消息队列（排行榜更新消息生产者 / 消费者）
+│   │   ├── mq/                    Redis Stream 消息队列（周榜更新消息生产者 / 消费者）
+│   │   ├── task/                  定时任务（周榜每周一 00:00 结算清零）
 │   │   └── utils/                 JWT、密码加密、分布式锁工具
 │   ├── sql/                       增量迁移脚本
 │   └── pom.xml
@@ -80,7 +81,7 @@
 |---|---|---|
 | GET | `/skills` | 服务项目列表（可按类目筛选，Redis 缓存） |
 | GET | `/workers` | 平台钟点工卡片列表（分页） |
-| GET | `/workers/ranking` | 钟点工口碑排行榜（Redis ZSet，前 N 名，公开） |
+| GET | `/workers/ranking` | 钟点工口碑周榜（Redis ZSet，只算本周，前 N 名，公开） |
 
 **居民端（11）**
 
@@ -135,7 +136,7 @@
 3. **并发控制（两层）**：第一层用 Redisson 分布式锁（锁名 `hk:lock:demand:accept:{demandId}` / `hk:lock:demand:order:{demandId}`，抢不到锁 2 秒后报"当前操作人数较多"），同一需求同一时刻只放一个请求进来；第二层数据库兜底：下单、抢单、支付、状态流转全部走「带条件的 UPDATE + 判断影响行数」，配合 `service_order.demand_id` 唯一索引，保证同一需求不会生成两条订单。锁加在 Controller 层，等 Service 的 `@Transactional` 提交后才释放。
 4. **权限**：JWT 过滤器解析令牌写入 `SecurityContext`，角色映射为 `ROLE_XXX`；接口用 `@PreAuthorize("hasRole('RESIDENT'/'WORKER'/'ADMIN')")` 控制，userId 一律取自 `UserContext`，不接受前端传入。
 5. **缓存**：技能字典 `GET /skills` 用 Spring Cache + Redis 缓存（`@Cacheable(cacheNames="skills")`，key 为 `all` 或分类名，30 分钟过期）；服务项目是只读字典，避免每次首页都查库。
-6. **消息队列 + 排行榜**：Redis Stream `hk:mq:worker-rank` 作为消息队列，订单完成 / 提交评价后（事务提交后）由生产者发一条 `{workerId, event}` 消息；消费者 `@Scheduled` 每 1.5 秒轮询消费组 `rank-group`，按 workerId 从数据库重算分数写入 ZSet `hk:rank:worker` 并 XACK。排行榜得分 = 平均星级 × 20 + 完成订单数；`GET /workers/ranking` 用 ZREVRANGE 取前 N 名（ZSet 为空时自动从数据库重建）。
+6. **消息队列 + 周榜**：Redis Stream `hk:mq:worker-rank` 作为消息队列，订单完成 / 提交评价后（事务提交后）由生产者发一条 `{workerId, event}` 消息；消费者 `@Scheduled` 每 1.5 秒轮询消费组 `rank-group`，按 workerId 从数据库重算分数写入 ZSet `hk:rank:worker:week` 并 XACK。**周榜只统计本周（周一 00:00 ~ 下周一 00:00）**：本周得分 = 本周评价平均分 × 20 + 本周完成订单数；`task/LeaderboardWeekTask` 每周一 00:00 把上周榜存档到 `hk:rank:worker:last` 再清零重建；ZSet 用 `hk:rank:worker:week:tag` 记录所属周一日期，不是本周会自动重建。`GET /workers/ranking` 用 ZREVRANGE 取前 N 名。
 
 ## 快速开始
 
@@ -189,7 +190,7 @@ npm run dev
 - 支付、退款、实名认证、健康证核验均为**模拟流程**，不接入真实第三方渠道与官方核验，返回数据与界面均标注"模拟"。
 - 需求超时、待支付自动取消目前靠 `expire_time`/创建时间在查询时过滤，未接入定时任务。
 - 候选推荐结果实时计算，不落库（原 `match_record` 表已从设计中移除）。
-- 消息队列用的是 Redis 5.0 自带的 Stream（消费组 + XACK），未额外部署 RabbitMQ/RocketMQ；排行榜用 Redis ZSet，缓存为空时回退数据库重建。
+- 消息队列用的是 Redis 5.0 自带的 Stream（消费组 + XACK），未额外部署 RabbitMQ/RocketMQ；排行榜用 Redis ZSet 做周榜，`@Scheduled` 每周一 00:00 结算清零，跨周查询自动重建兜底，上周榜单存档在 `hk:rank:worker:last`。
 
 ## 文档
 

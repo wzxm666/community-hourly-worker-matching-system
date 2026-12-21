@@ -29,7 +29,7 @@ public class WorkerController {
         return Result.ok(workerService.getWorkerListByPage(query));
     }
 
-    /** R03 钟点工口碑排行榜（公开）：从 Redis ZSet 取前 limit 名，默认 10，最大 50 */
+    /** R03 钟点工口碑周榜（公开）：只算本周数据，从 Redis ZSet 取前 limit 名，默认 10，最大 50 */
     @GetMapping("/ranking")
     public Result<List<WorkerRankVo>> ranking(@RequestParam(defaultValue = "10") Integer limit) {
         int n = Math.min(Math.max(limit == null ? 10 : limit, 1), 50);

@@ -116,9 +116,10 @@ BizMessages      // 所有业务异常的中文文案集中在此（"码管码�
 | `config/Knife4jConfig` | 在线文档分组 + Bearer 认证按钮 |
 | `config/WebMvcConfig` | 允许 5173 跨域、`/upload/**` 映射本地上传目录 |
 | `config/HkProperties` | `hk.*` 参数绑定：权重 40/25/20/15、topN 10、抽成 0.10、需求超时 120 分钟、健康证提醒 30 天、默认半径 3000 |
-| `mq/RankMessageProducer` | 排行榜更新消息的生产者：`send(workerId, event)` 往 Redis Stream `hk:mq:worker-rank` 发消息，失败只打日志；`sendAfterCommit(...)` 挂在事务 `afterCommit` 上，等数据库提交后再发 |
-| `mq/RankMessageConsumer` | 消费者：`@PostConstruct` 创建消费组 `rank-group`；`@Scheduled(fixedDelay = 1500)` 轮询 `XREADGROUP`，按 workerId 刷新排行榜后 `XACK` 确认 |
-| `service/LeaderboardServiceImpl` | 排行榜：ZSet `hk:rank:worker`，得分 = 平均星级 × 20 + 完成订单数；`refreshWorker`（单条刷新）、`rebuildAll`（全量重建）、`topN`（ZREVRANGE 取前 N 名 + 两段式批量查昵称头像） |
+| `mq/RankMessageProducer` | 周榜更新消息的生产者：`send(workerId, event)` 往 Redis Stream `hk:mq:worker-rank` 发消息，失败只打日志；`sendAfterCommit(...)` 挂在事务 `afterCommit` 上，等数据库提交后再发 |
+| `mq/RankMessageConsumer` | 消费者：`@PostConstruct` 创建消费组 `rank-group`；`@Scheduled(fixedDelay = 1500)` 轮询 `XREADGROUP`，按 workerId 刷新本周榜分数后 `XACK` 确认 |
+| `service/LeaderboardServiceImpl` | 钟点工**周榜**（只算本周，周一 00:00 ~ 下周一 00:00）：ZSet `hk:rank:worker:week`，得分 = 本周评价平均分 × 20 + 本周完成订单数；`refreshWorker`（单条刷新）、`settleAndReset`（结算上周存档到 `hk:rank:worker:last` 后清零重建）、`topN`（ZREVRANGE 取前 N 名 + 两段式批量查昵称头像）；`hk:rank:worker:week:tag` 记录榜单所属周一日期，查询/刷新发现不是本周自动重建 |
+| `task/LeaderboardWeekTask` | 周榜定时任务：`@Scheduled(cron = "0 0 0 * * MON")` 每周一 00:00 调 `leaderboardService.settleAndReset()` 结算并清零 |
 | `utils/DistributedLock` | 重写：加锁工具 `executeWithLock(lockKey, waitSeconds, leaseSeconds, action)`，用 Redisson `RLock.tryLock` 加锁，`finally` 里校验 `isHeldByCurrentThread()` 后解锁；调用点：`WorkerSelfController.accept`（`hk:lock:demand:accept:{demandId}`）、`OrderController.create`（`hk:lock:demand:order:{demandId}`） |
 
 ## 启动方式
