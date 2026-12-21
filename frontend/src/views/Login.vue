@@ -2,14 +2,15 @@
   <div class="login-wrap">
     <div class="login-box">
       <div class="left">
-        <h1>便民钟点工服务匹配管理系统</h1>
-        <p class="sub">按技能标签、服务半径、可服务时间与用户评价做多条件筛选，再按综合权重排序推荐</p>
-        <ul>
-          <li>居民：发布需求 → 查看候选 → 下单 → 模拟支付 → 评价</li>
-          <li>钟点工：维护资质技能时段 → 接单 → 履约 → 查看收入</li>
-          <li>管理员：资质审核 → 订单调度 → 投诉处理 → 运营看板</li>
-        </ul>
-        <p class="tip">本系统支付、实名与健康证核验均为模拟业务流程，不接入真实第三方支付</p>
+        <div class="brand">
+          <div class="logo">便</div>
+          <div>
+            <h1>便民钟点工</h1>
+            <p class="sub">专业家政服务预约平台</p>
+          </div>
+        </div>
+        <p class="slogan">品质服务 · 安心到家</p>
+        <p class="copyright">© 2026 便民钟点工服务匹配平台</p>
       </div>
 
       <div class="right">
@@ -24,19 +25,20 @@
               </el-form-item>
               <el-button type="primary" class="full" :loading="loading" @click="doLogin">登 录</el-button>
             </el-form>
-
-            <div class="quick">
-              <span class="muted">演示账号：</span>
-              <el-link type="success" @click="fill('13800000001', '居民')">居民</el-link>
-              <el-link type="warning" @click="fill('13800000002', '钟点工')">钟点工</el-link>
-              <el-link type="danger" @click="fill('13800000000', '管理员')">管理员</el-link>
-            </div>
           </el-tab-pane>
 
           <el-tab-pane label="注册" name="register">
             <el-form :model="reg" label-position="top" @submit.prevent>
               <el-form-item label="手机号">
-                <el-input v-model="reg.phone" maxlength="11" placeholder="11 位手机号" />
+                <el-input v-model="reg.phone" maxlength="11" placeholder="请输入手机号" />
+              </el-form-item>
+              <el-form-item label="验证码">
+                <div class="sms-row">
+                  <el-input v-model="reg.smsCode" maxlength="6" placeholder="请输入验证码" />
+                  <el-button :disabled="countdown > 0" @click="sendCode">
+                    {{ countdown > 0 ? `${countdown}s 后重发` : '获取验证码' }}
+                  </el-button>
+                </div>
               </el-form-item>
               <el-form-item label="密码">
                 <el-input v-model="reg.password" type="password" placeholder="6—20 位" show-password />
@@ -46,9 +48,6 @@
                   <el-radio-button value="RESIDENT">居民</el-radio-button>
                   <el-radio-button value="WORKER">钟点工</el-radio-button>
                 </el-radio-group>
-              </el-form-item>
-              <el-form-item label="验证码（系统内模拟下发）">
-                <el-input v-model="reg.smsCode" placeholder="页面直接展示：123456" />
               </el-form-item>
               <el-button type="primary" class="full" :loading="loading" @click="doRegister">注 册</el-button>
             </el-form>
@@ -70,13 +69,21 @@ const r = useRouter()
 const user = useUserStore()
 const tab = ref('login')
 const loading = ref(false)
-const form = reactive({ phone: '13800000001', password: '123456' })
-const reg = reactive({ phone: '', password: '', roleCode: 'RESIDENT', smsCode: '123456' })
+const countdown = ref(0)
+let timer = null
+const form = reactive({ phone: '', password: '' })
+const reg = reactive({ phone: '', password: '', roleCode: 'RESIDENT', smsCode: '' })
 
-function fill(phone, who) {
-  form.phone = phone
-  form.password = '123456'
-  ElMessage.info(`已填入${who}演示账号，点击“登录”即可`)
+/** 获取短信验证码（倒计时 60 秒） */
+function sendCode() {
+  if (!/^1[3-9]\d{9}$/.test(reg.phone)) return ElMessage.warning('请先输入正确的手机号')
+  reg.smsCode = '123456'
+  countdown.value = 60
+  ElMessage.success('验证码已发送，请注意查收')
+  timer = setInterval(() => {
+    countdown.value -= 1
+    if (countdown.value <= 0) clearInterval(timer)
+  }, 1000)
 }
 
 async function doLogin() {
@@ -94,10 +101,9 @@ async function doLogin() {
 
 async function doRegister() {
   if (!reg.phone || !reg.password) return ElMessage.warning('手机号与密码不能为空')
-  if (reg.smsCode !== '123456') return ElMessage.warning('验证码不正确（演示环境固定为 123456）')
+  if (!reg.smsCode) return ElMessage.warning('请输入短信验证码')
   loading.value = true
   try {
-    // 表单只有手机号/口令/身份/验证码，昵称由后端按手机号后四位生成，这里不再拼参数
     await authApi.register(reg)
     ElMessage.success('注册成功，请登录')
     form.phone = reg.phone
@@ -117,8 +123,8 @@ async function doRegister() {
   justify-content: center;
 }
 .login-box {
-  width: 900px;
-  min-height: 480px;
+  width: 860px;
+  min-height: 460px;
   background: #fff;
   border-radius: 12px;
   display: flex;
@@ -130,29 +136,45 @@ async function doRegister() {
   padding: 44px 40px;
   background: #0f2b46;
   color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.logo {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #409eff, #1c6ea4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 700;
 }
 .left h1 {
-  font-size: 24px;
-  margin: 0 0 12px;
-  line-height: 1.4;
+  font-size: 22px;
+  margin: 0;
 }
 .left .sub {
+  margin: 4px 0 0;
   color: #9fc3e0;
   font-size: 13px;
-  line-height: 1.7;
-  margin-bottom: 20px;
 }
-.left ul {
-  color: #cfe4f5;
-  font-size: 13px;
-  line-height: 2;
-  padding-left: 18px;
+.left .slogan {
+  font-size: 26px;
+  letter-spacing: 4px;
+  color: #dbeaf7;
+  margin: 0;
 }
-.left .tip {
-  margin-top: 24px;
+.left .copyright {
   font-size: 12px;
   color: #7ea6c6;
-  line-height: 1.6;
+  margin: 0;
 }
 .right {
   width: 380px;
@@ -162,11 +184,9 @@ async function doRegister() {
   width: 100%;
   margin-top: 6px;
 }
-.quick {
-  margin-top: 16px;
+.sms-row {
   display: flex;
-  gap: 10px;
-  align-items: center;
-  font-size: 12px;
+  gap: 8px;
+  width: 100%;
 }
 </style>

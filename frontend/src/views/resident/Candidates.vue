@@ -84,13 +84,13 @@ async function choose(row) {
   )
   const data = await orderApi.create({ demandId, workerId: row.workerId })
   ElMessage.success(`下单成功，订单号 ${data.orderNo}，应付 ￥${data.amount}`)
-  const go = await ElMessageBox.confirm('是否立即进行模拟支付？', '下一步', {
-    confirmButtonText: '去模拟支付',
+  const go = await ElMessageBox.confirm('是否立即支付？', '下一步', {
+    confirmButtonText: '去支付',
     cancelButtonText: '稍后再说',
     type: 'info'
   }).catch(() => false)
   r.push('/app/order')
-  if (go) ElMessage.info('请在订单列表点击「模拟支付」完成支付')
+  if (go) ElMessage.info('请在订单列表点击「去支付」完成支付')
 }
 
 onMounted(async () => {

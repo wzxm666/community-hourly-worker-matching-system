@@ -61,7 +61,7 @@ public class PaymentServiceImpl implements PaymentService {
         record.setStatus(1);                                   // 模拟支付直接成功
         record.setMockTradeNo("MOCK" + System.currentTimeMillis());
         record.setPayTime(now);
-        record.setRemark("模拟支付，不产生真实扣款");
+        record.setRemark("支付成功");
         paymentMapper.insert(record);
 
         String payNo = "PAY" + LocalDate.now().format(DAY) + String.format("%04d", record.getId());

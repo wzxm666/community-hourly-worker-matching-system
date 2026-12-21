@@ -20,7 +20,6 @@
           <el-tag v-if="user.roleCode === 'ADMIN'" type="danger" effect="plain" size="small">管理端</el-tag>
           <el-tag v-else-if="user.roleCode === 'WORKER'" type="warning" effect="plain" size="small">钟点工端</el-tag>
           <el-tag v-else type="success" effect="plain" size="small">居民端</el-tag>
-          <el-tag type="info" effect="plain" size="small">模拟数据</el-tag>
         </div>
         <div class="head-right">
           <el-icon class="user-icon"><User /></el-icon>

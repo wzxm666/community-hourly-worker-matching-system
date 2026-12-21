@@ -17,7 +17,7 @@ public enum ErrorCode {
     TIME_CONFLICT(40021, "服务时段冲突"),
     QUALIFICATION_INVALID(40030, "资质未通过审核或健康证已过期"),
     ORDER_STATUS_ERROR(40040, "订单状态不允许该操作"),
-    MOCK_PAY_ERROR(40050, "模拟支付失败"),
+    MOCK_PAY_ERROR(40050, "支付失败"),
     UNAUTHORIZED(40100, "未登录或令牌失效"),
     FORBIDDEN(40300, "无权限访问"),
     SYSTEM_ERROR(50000, "服务端异常");

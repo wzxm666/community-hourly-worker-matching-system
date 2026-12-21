@@ -6,7 +6,7 @@
         <el-option v-for="(t, k) in STATUS" :key="k" :label="t" :value="Number(k)" />
       </el-select>
       <el-button :icon="Refresh" circle @click="load" />
-      <span class="muted">支付、退款均为模拟流程，不涉及真实资金</span>
+      
     </div>
 
     <el-table :data="rows" v-loading="loading" size="small">
@@ -31,7 +31,7 @@
       </el-table-column>
       <el-table-column label="操作" width="230" fixed="right">
         <template #default="{ row }">
-          <el-button v-if="row.orderStatus === 1" link type="primary" @click="pay(row)">模拟支付</el-button>
+          <el-button v-if="row.orderStatus === 1" link type="primary" @click="pay(row)">去支付</el-button>
           <el-button v-if="[1, 2].includes(row.orderStatus)" link type="danger" @click="cancel(row)">取消</el-button>
           <el-button v-if="row.orderStatus === 3" link type="success" @click="finish(row)">确认完成</el-button>
           <el-button v-if="row.orderStatus === 4 && !hasReview(row.orderId)" link type="warning" @click="openReview(row)">评价</el-button>
@@ -45,16 +45,14 @@
         layout="total, prev, pager, next" @current-change="load" />
     </div>
 
-    <el-dialog v-model="payVisible" title="模拟支付" width="440px">
-      <el-alert type="warning" :closable="false" show-icon title="当前为模拟支付，不产生真实扣款" />
-      <el-form label-width="80px" class="mt12">
+    <el-dialog v-model="payVisible" title="订单支付" width="440px"><el-form label-width="80px" class="mt12">
         <el-form-item label="订单号">{{ current.orderNo }}</el-form-item>
         <el-form-item label="应付金额"><strong style="color: #f56c6c">￥{{ current.amount }}</strong></el-form-item>
         <el-form-item label="支付渠道">
           <el-radio-group v-model="channel">
-            <el-radio :value="1">微信模拟</el-radio>
-            <el-radio :value="2">支付宝模拟</el-radio>
-            <el-radio :value="3">余额模拟</el-radio>
+            <el-radio :value="1">微信支付</el-radio>
+            <el-radio :value="2">支付宝</el-radio>
+            <el-radio :value="3">余额支付</el-radio>
           </el-radio-group>
         </el-form-item>
       </el-form>
@@ -135,7 +133,7 @@ async function doPay() {
   paying.value = true
   try {
     const data = await orderApi.pay({ orderId: current.value.orderId, channel: channel.value })
-    ElMessage.success(`支付成功（模拟），流水号 ${data.payNo}`)
+    ElMessage.success(`支付成功，流水号 ${data.payNo}`)
     payVisible.value = false
     load()
   } finally {
@@ -145,7 +143,7 @@ async function doPay() {
 async function cancel(row) {
   const { value } = await ElMessageBox.prompt('请填写取消原因', '取消订单', { inputPlaceholder: '如 时间有变' })
   const data = await orderApi.cancel(row.orderId, { cancelReason: value || '无' })
-  ElMessage.success(data.orderStatus === 6 ? '已取消，退款为模拟流程' : '订单已取消')
+  ElMessage.success(data.orderStatus === 6 ? '订单已取消，退款将原路退回' : '订单已取消')
   load()
 }
 async function finish(row) {

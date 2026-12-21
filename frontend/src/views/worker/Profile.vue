@@ -8,13 +8,13 @@
     </h3>
 
     <el-alert type="info" :closable="false" show-icon class="mb12"
-      title="实名与健康证由管理员人工审核（模拟流程，未对接官方核验）；未通过审核的账号不会进入候选推荐。" />
+      title="实名信息与健康证由平台人工审核，审核通过后方可接单。" />
 
     <el-tabs v-model="tab">
       <el-tab-pane label="基本资料" name="base">
         <el-form :model="base" label-width="100px" style="max-width: 640px" class="mt12">
           <el-form-item label="真实姓名" required><el-input v-model="base.realName" maxlength="32" /></el-form-item>
-          <el-form-item label="身份证号" required><el-input v-model="base.idCardNo" maxlength="18" placeholder="模拟填写，展示时脱敏" /></el-form-item>
+          <el-form-item label="身份证号" required><el-input v-model="base.idCardNo" maxlength="18" placeholder="请输入18位身份证号" /></el-form-item>
           <el-form-item label="出生年份"><el-input-number v-model="base.birthYear" :min="1950" :max="2010" /></el-form-item>
           <el-form-item label="性别">
             <el-radio-group v-model="base.gender">
