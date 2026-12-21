@@ -1,6 +1,6 @@
 # 便民钟点工服务匹配管理系统 前端
 
-Vue 3 + Vite + Element Plus，覆盖**居民端、钟点工端、管理端**三个角色，共 10 个页面（含 1 个隐藏路由；居民端「我的需求」与「我的订单」合并为一个页面双 Tab）。
+Vue 3 + Vite + Element Plus，覆盖**居民端、钟点工端、管理端**三个角色，共 11 个页面（含 1 个隐藏路由）。
 
 ## 快速启动
 
@@ -41,7 +41,7 @@ frontend/
    ├─ utils/request.js     # axios 封装：Bearer 令牌、统一响应体、错误码提示、40100 自动登出
    ├─ mock/index.js        # 可选模拟后端（离线演示用）
    ├─ stores/user.js       # Pinia：登录态、角色、昵称
-   ├─ router/index.js      # 10 个页面 + 角色守卫（越权自动回首页）
+   ├─ router/index.js      # 11 个页面 + 角色守卫（越权自动回首页）
    └─ views/
       ├─ Login.vue / Layout.vue / Home.vue
       ├─ resident/  Address · Demand · DemandList · Candidates · Order

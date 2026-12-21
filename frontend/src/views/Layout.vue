@@ -54,7 +54,7 @@ const user = useUserStore()
 const MENU_ORDER = [
   '/app/home',
   // 居民
-  '/app/demand', '/app/demand/list', '/app/address',
+  '/app/demand', '/app/demand/list', '/app/order', '/app/address',
   // 钟点工
   '/app/worker/profile', '/app/worker/hall', '/app/worker/order',
   // 管理员

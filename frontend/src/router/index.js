@@ -12,10 +12,9 @@ const routes = [
 
       // 居民端
       { path: 'demand', component: () => import('@/views/resident/Demand.vue'), meta: { title: '发布需求', icon: 'EditPen', roles: ['RESIDENT'] } },
-      { path: 'demand/list', component: () => import('@/views/resident/DemandList.vue'), meta: { title: '我的需求与订单', icon: 'Tickets', roles: ['RESIDENT'] } },
+      { path: 'demand/list', component: () => import('@/views/resident/DemandList.vue'), meta: { title: '我的需求', icon: 'Tickets', roles: ['RESIDENT'] } },
       { path: 'candidates/:demandId', component: () => import('@/views/resident/Candidates.vue'), meta: { title: '候选推荐', roles: ['RESIDENT'], hidden: true } },
-      // 旧地址 /app/order 统一跳到合并页的「我的订单」Tab，兼容之前的跳转
-      { path: 'order', redirect: '/app/demand/list?tab=order' },
+      { path: 'order', component: () => import('@/views/resident/Order.vue'), meta: { title: '我的订单', icon: 'List', roles: ['RESIDENT'] } },
       { path: 'address', component: () => import('@/views/resident/Address.vue'), meta: { title: '我的地址', icon: 'Location', roles: ['RESIDENT'] } },
 
       // 钟点工端
