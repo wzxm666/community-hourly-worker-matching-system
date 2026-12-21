@@ -101,13 +101,21 @@
         <div class="mt12"><el-button type="primary" :loading="saving" @click="saveSch">保存时段</el-button></div>
       </el-tab-pane>
 
-      <el-tab-pane label="服务半径" name="radius">
+      <el-tab-pane label="接单范围" name="radius">
         <el-form :model="radius" label-width="120px" style="max-width: 640px" class="mt12">
-          <el-form-item label="接单中心经度"><el-input v-model="radius.serviceLng" placeholder="113.264385" /></el-form-item>
-          <el-form-item label="接单中心纬度"><el-input v-model="radius.serviceLat" placeholder="23.129112" /></el-form-item>
+          <el-form-item label="接单中心">
+            <!-- 腾讯地图选点：点哪里，接单中心就在哪里；没配 Key 时自动降级为选区域 -->
+            <TencentMapPicker
+              :lng="radius.serviceLng" :lat="radius.serviceLat" :radius="radius.serviceRadius"
+              @update:lng="radius.serviceLng = $event"
+              @update:lat="radius.serviceLat = $event"
+              @update:address="radius.address = $event" />
+          </el-form-item>
           <el-form-item label="最大半径（米）">
-            <el-input-number v-model="radius.serviceRadius" :min="500" :max="30000" :step="500" />
-            <span class="muted" style="margin-left: 10px">超出该半径的需求不会出现在接单大厅与候选推荐</span>
+            <el-slider v-model="radius.serviceRadius" :min="500" :max="10000" :step="500" show-input style="max-width: 520px" />
+          </el-form-item>
+          <el-form-item>
+            <span class="muted">蓝色圆圈就是你的接单范围，超出半径的需求不会出现在接单大厅与候选推荐（最小 500 米，最大 10000 米）</span>
           </el-form-item>
           <el-form-item><el-button type="primary" :loading="saving" @click="saveRadius">保存设置</el-button></el-form-item>
         </el-form>
@@ -121,6 +129,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { workerApi, skillApi } from '@/api'
+import TencentMapPicker from '@/components/TencentMapPicker.vue'
 
 const WEEK = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
 const tab = ref('base')
@@ -129,7 +138,7 @@ const skills = ref([])
 const w = reactive({ auditStatus: 0, auditRemark: '' })
 const base = reactive({ realName: '', idCardNo: '', birthYear: 1990, gender: 2, intro: '' })
 const health = reactive({ healthCertNo: '', healthCertExpire: '', healthCertUrl: '' })
-const radius = reactive({ serviceLng: '', serviceLat: '', serviceRadius: 3000 })
+const radius = reactive({ serviceLng: '', serviceLat: '', serviceRadius: 3000, address: '' })
 const skillRows = ref([])
 const schRows = ref([])
 
@@ -139,7 +148,7 @@ async function load() {
     Object.assign(w, { auditStatus: detail.auditStatus, auditRemark: detail.auditRemark })
     Object.assign(base, { realName: detail.realName || '', idCardNo: detail.idCardNo || '', birthYear: detail.birthYear || 1990, gender: detail.gender ?? 2, intro: detail.intro || '' })
     Object.assign(health, { healthCertNo: detail.healthCertNo || '', healthCertExpire: detail.healthCertExpire || '', healthCertUrl: detail.healthCertUrl || '' })
-    Object.assign(radius, { serviceLng: detail.serviceLng, serviceLat: detail.serviceLat, serviceRadius: detail.serviceRadius })
+    Object.assign(radius, { serviceLng: detail.serviceLng, serviceLat: detail.serviceLat, serviceRadius: detail.serviceRadius || 3000, address: detail.address || '' })
     skillRows.value = (detail.skills || []).map((s) => ({ ...s }))
     schRows.value = (detail.schedules || []).map((s) => ({ ...s, start: s.startTime, end: s.endTime }))
     w.auditStatus = detail.auditStatus
@@ -195,7 +204,7 @@ async function saveSch() {
   }
 }
 async function saveRadius() {
-  if (!radius.serviceLng || !radius.serviceLat) return ElMessage.warning('请填写接单中心经纬度')
+  if (!radius.serviceLng || !radius.serviceLat) return ElMessage.warning('请先在地图上点选接单中心（或选择区域）')
   saving.value = true
   try {
     await workerApi.saveRadius({ ...radius })
