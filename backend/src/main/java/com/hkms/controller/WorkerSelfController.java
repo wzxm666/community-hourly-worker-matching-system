@@ -1,6 +1,8 @@
 package com.hkms.controller;
 
 import com.hkms.common.PageResult;
+import com.hkms.common.TencentMapGeocoder;
+import java.util.List;
 import com.hkms.common.Result;
 import com.hkms.dto.HallQueryDto;
 import com.hkms.dto.OrderAcceptDto;
@@ -30,6 +32,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -49,6 +52,7 @@ public class WorkerSelfController {
     private final DemandService demandService;
     private final OrderService orderService;
     private final DistributedLock distributedLock;
+    private final TencentMapGeocoder tencentMapGeocoder;
 
     /** W01 我的资质详情 */
     @Operation(summary = "W01 我的资质详情")
@@ -93,6 +97,28 @@ public class WorkerSelfController {
     public Result<Void> saveRadius(@RequestBody @Valid WorkerRadiusDto dto) {
         workerProfileService.saveRadius(dto);
         return Result.ok();
+    }
+
+    /** W06-1 地址关键词联想（像美团一样输入地点出候选，选一下自动回填地址与经纬度） */
+    @Operation(summary = "W06-1 接单地址关键词联想")
+    @GetMapping("/radius/suggest")
+    public Result<List<Map<String, Object>>> suggestAddress(@RequestParam("keyword") String keyword) {
+        return Result.ok(tencentMapGeocoder.suggest(keyword));
+    }
+
+    /** W06-2 经纬度转中文地址（浏览器定位当前位置后调用） */
+    @Operation(summary = "W06-2 经纬度转中文地址")
+    @GetMapping("/radius/location")
+    public Result<Map<String, Object>> locateAddress(@RequestParam("lng") double lng,
+                                                     @RequestParam("lat") double lat) {
+        return Result.ok(tencentMapGeocoder.locate(lng, lat));
+    }
+
+    /** W06-3 IP 定位（浏览器定位不可用时的兜底） */
+    @Operation(summary = "W06-3 IP 定位")
+    @GetMapping("/radius/ip-location")
+    public Result<Map<String, Object>> locateByIp() {
+        return Result.ok(tencentMapGeocoder.locateByIp());
     }
 
     /** W07 接单大厅 */

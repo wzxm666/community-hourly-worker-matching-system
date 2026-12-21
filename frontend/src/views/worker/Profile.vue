@@ -104,8 +104,18 @@
       <el-tab-pane label="接单范围" name="radius">
         <el-form :model="radius" label-width="120px" style="max-width: 640px" class="mt12">
           <el-form-item label="接单中心地址">
-            <!-- 只填中文地址，保存时后端自动定位并换算经纬度，再按半径算距离 -->
-            <el-input v-model="radius.address" placeholder="例如：广州市增城区荔城街荔乡路XX号" clearable style="max-width: 520px" />
+            <!-- 美团式：先定位当前位置，或者输入关键词从候选地点里选一个 -->
+            <div style="display: flex; gap: 8px; width: 100%; max-width: 520px">
+              <el-autocomplete
+                v-model="radius.address"
+                :fetch-suggestions="queryAddress"
+                placeholder="输入小区/街道/大厦名，如：荔城街荔乡路"
+                clearable
+                style="flex: 1"
+                @input="onAddressInput"
+                @select="onAddressSelect" />
+              <el-button :loading="locating" @click="locateMe">定位当前位置</el-button>
+            </div>
           </el-form-item>
           <el-form-item label="最大半径（米）">
             <el-slider v-model="radius.serviceRadius" :min="500" :max="10000" :step="500" show-input style="max-width: 520px" />
@@ -133,7 +143,8 @@ const skills = ref([])
 const w = reactive({ auditStatus: 0, auditRemark: '' })
 const base = reactive({ realName: '', idCardNo: '', birthYear: 1990, gender: 2, intro: '' })
 const health = reactive({ healthCertNo: '', healthCertExpire: '', healthCertUrl: '' })
-const radius = reactive({ serviceRadius: 3000, address: '' })
+const radius = reactive({ serviceRadius: 3000, address: '', serviceLng: null, serviceLat: null })
+const locating = ref(false)
 const skillRows = ref([])
 const schRows = ref([])
 
@@ -143,7 +154,7 @@ async function load() {
     Object.assign(w, { auditStatus: detail.auditStatus, auditRemark: detail.auditRemark })
     Object.assign(base, { realName: detail.realName || '', idCardNo: detail.idCardNo || '', birthYear: detail.birthYear || 1990, gender: detail.gender ?? 2, intro: detail.intro || '' })
     Object.assign(health, { healthCertNo: detail.healthCertNo || '', healthCertExpire: detail.healthCertExpire || '', healthCertUrl: detail.healthCertUrl || '' })
-    Object.assign(radius, { serviceRadius: detail.serviceRadius || 3000, address: detail.address || '' })
+    Object.assign(radius, { serviceRadius: detail.serviceRadius || 3000, address: detail.address || '', serviceLng: detail.serviceLng || null, serviceLat: detail.serviceLat || null })
     skillRows.value = (detail.skills || []).map((s) => ({ ...s }))
     schRows.value = (detail.schedules || []).map((s) => ({ ...s, start: s.startTime, end: s.endTime }))
     w.auditStatus = detail.auditStatus
@@ -198,11 +209,79 @@ async function saveSch() {
     saving.value = false
   }
 }
+/** 美团式地址联想：输入关键词，后端调腾讯地图返回候选地点 */
+async function queryAddress(query, cb) {
+  if (!query || !query.trim()) return cb([])
+  try {
+    const list = await workerApi.suggestAddress(query.trim())
+    cb(list.map((it) => ({
+      value: it.address ? `${it.title}（${it.address}）` : it.title,
+      title: it.title,
+      address: it.address,
+      lng: it.lng,
+      lat: it.lat
+    })))
+  } catch (e) {
+    cb([])
+  }
+}
+/** 手动改地址后，之前选中/定位得到的经纬度作废，保存时由后端重新解析 */
+function onAddressInput() {
+  radius.serviceLng = null
+  radius.serviceLat = null
+}
+/** 从联想候选里点一条，回填地址与坐标 */
+function onAddressSelect(item) {
+  radius.address = item.value
+  radius.serviceLng = item.lng
+  radius.serviceLat = item.lat
+}
+/** 定位当前位置：优先浏览器定位，拿不到权限就用 IP 粗略定位 */
+function locateMe() {
+  locating.value = true
+  let settled = false   // 防止浏览器定位回调晚到，覆盖掉 IP 兜底的结果
+  const finish = (fn) => {
+    if (settled) return
+    settled = true
+    clearTimeout(timer)
+    fn().finally(() => { locating.value = false })
+  }
+  const fallbackIp = async () => {
+    try {
+      const r = await workerApi.locateByIp()
+      Object.assign(radius, { address: r.address, serviceLng: r.lng, serviceLat: r.lat })
+      ElMessage.success('已按网络 IP 粗略定位，可再手动修改地址')
+    } catch (e) {
+      ElMessage.warning('定位失败，请手动输入地址')
+    }
+  }
+  // 浏览器定位弹窗用户一直不点，最多等 6 秒就改用 IP 定位
+  const timer = setTimeout(() => finish(fallbackIp), 6000)
+  if (!navigator.geolocation) return finish(fallbackIp)
+  navigator.geolocation.getCurrentPosition(
+    (pos) => finish(async () => {
+      try {
+        const r = await workerApi.locateAddress(pos.coords.longitude, pos.coords.latitude)
+        Object.assign(radius, { address: r.address, serviceLng: r.lng, serviceLat: r.lat })
+        ElMessage.success('已定位当前位置')
+      } catch (e) {
+        await fallbackIp()
+      }
+    }),
+    () => finish(fallbackIp),
+    { enableHighAccuracy: false, timeout: 6000, maximumAge: 60000 }
+  )
+}
 async function saveRadius() {
   if (!radius.address || !radius.address.trim()) return ElMessage.warning('请填写接单中心地址')
   saving.value = true
   try {
-    await workerApi.saveRadius({ address: radius.address.trim(), serviceRadius: radius.serviceRadius })
+    const payload = { address: radius.address.trim(), serviceRadius: radius.serviceRadius }
+    if (radius.serviceLng && radius.serviceLat) {
+      payload.serviceLng = radius.serviceLng
+      payload.serviceLat = radius.serviceLat
+    }
+    await workerApi.saveRadius(payload)
     ElMessage.success('接单范围已保存')
     load()
   } finally {
