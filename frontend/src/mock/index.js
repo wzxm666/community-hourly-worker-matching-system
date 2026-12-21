@@ -5,16 +5,16 @@
 const LS_KEY = 'hk_mock_db'
 
 const SKILLS = [
-  { id: 1, code: 'CLEAN_BASIC', name: '日常保洁', category: '保洁', basePrice: 45, unit: '元/小时', description: '地面、台面、卫生间日常清洁' },
-  { id: 2, code: 'CLEAN_DEEP', name: '深度保洁', category: '保洁', basePrice: 65, unit: '元/小时', description: '厨房油污、卫生死角深度清理' },
-  { id: 3, code: 'CLEAN_GLASS', name: '玻璃门窗清洁', category: '保洁', basePrice: 55, unit: '元/小时', description: '内外窗玻璃与窗框清洁' },
-  { id: 4, code: 'WASH_HOME', name: '家电清洗', category: '清洗', basePrice: 80, unit: '元/小时', description: '空调、洗衣机、油烟机拆洗' },
-  { id: 5, code: 'WASH_CLOTHES', name: '衣物洗涤整理', category: '清洗', basePrice: 35, unit: '元/小时', description: '洗衣、晾晒、折叠收纳' },
-  { id: 6, code: 'COOK_MEAL', name: '做饭与餐具清洁', category: '烹饪', basePrice: 50, unit: '元/小时', description: '家常菜制作与厨房整理' },
-  { id: 7, code: 'CARE_ELDER', name: '老人陪护照料', category: '照料', basePrice: 60, unit: '元/小时', description: '陪聊、陪同就医、起居照料' },
-  { id: 8, code: 'CARE_CHILD', name: '儿童看护', category: '照料', basePrice: 55, unit: '元/小时', description: '看护、辅导作业、接送' },
-  { id: 9, code: 'CARE_PET', name: '宠物照护', category: '其他', basePrice: 40, unit: '元/小时', description: '喂食、遛狗、临时寄养' },
-  { id: 10, code: 'MOVE_HELP', name: '搬家协助', category: '其他', basePrice: 70, unit: '元/小时', description: '物品打包、搬运协助' }
+  { id: 1, code: 'CLEAN_BASIC', name: '日常保洁', category: '保洁', basePrice: 35, unit: '元/小时', description: '地面、台面、卫生间日常清洁' },
+  { id: 2, code: 'CLEAN_DEEP', name: '深度保洁', category: '保洁', basePrice: 50, unit: '元/小时', description: '厨房油污、卫生死角深度清理' },
+  { id: 3, code: 'CLEAN_GLASS', name: '玻璃门窗清洁', category: '保洁', basePrice: 45, unit: '元/小时', description: '内外窗玻璃与窗框清洁' },
+  { id: 4, code: 'WASH_HOME', name: '家电清洗', category: '清洗', basePrice: 60, unit: '元/小时', description: '空调、洗衣机、油烟机拆洗' },
+  { id: 5, code: 'WASH_CLOTHES', name: '衣物洗涤整理', category: '清洗', basePrice: 30, unit: '元/小时', description: '洗衣、晾晒、折叠收纳' },
+  { id: 6, code: 'COOK_MEAL', name: '做饭与餐具清洁', category: '烹饪', basePrice: 40, unit: '元/小时', description: '家常菜制作与厨房整理' },
+  { id: 7, code: 'CARE_ELDER', name: '老人陪护照料', category: '照料', basePrice: 45, unit: '元/小时', description: '陪聊、陪同就医、起居照料' },
+  { id: 8, code: 'CARE_CHILD', name: '儿童看护', category: '照料', basePrice: 35, unit: '元/小时', description: '看护、辅导作业、接送' },
+  { id: 9, code: 'CARE_PET', name: '宠物照护', category: '其他', basePrice: 30, unit: '元/小时', description: '喂食、遛狗、临时寄养' },
+  { id: 10, code: 'MOVE_HELP', name: '搬家协助', category: '其他', basePrice: 50, unit: '元/小时', description: '物品打包、搬运协助' }
 ]
 
 const PARAMS = { 'weight.review': 40, 'weight.finish': 25, 'weight.response': 20, 'weight.price': 15, 'recommend.topN': 10, 'order.platform.fee.rate': 10, 'demand.expire.minutes': 120 }
