@@ -3,7 +3,7 @@
     <h3 class="page-title"><el-icon><Location /></el-icon>我的服务地址</h3>
     <div class="filter-bar">
       <el-button type="primary" :icon="Plus" @click="openAdd">新增地址</el-button>
-      <span class="muted">经纬度用于计算服务半径，可在地图应用（如高德）中长按取点后填入</span>
+      <span class="muted">系统会根据填写的区域自动定位，无需填写经纬度</span>
     </div>
 
     <el-table :data="list" v-loading="loading" size="small">
@@ -11,11 +11,6 @@
       <el-table-column prop="contactPhone" label="联系电话" width="130" />
       <el-table-column prop="region" label="区域" width="160" />
       <el-table-column prop="detail" label="详细地址" min-width="170" />
-      <el-table-column label="经纬度" width="180">
-        <template #default="{ row }">
-          <span class="muted">{{ row.lng }}, {{ row.lat }}</span>
-        </template>
-      </el-table-column>
       <el-table-column label="默认" width="70">
         <template #default="{ row }">
           <el-tag v-if="row.isDefault" type="success" size="small">默认</el-tag>
@@ -34,10 +29,8 @@
       <el-form :model="form" label-width="90px">
         <el-form-item label="联系人"><el-input v-model="form.contactName" maxlength="32" /></el-form-item>
         <el-form-item label="联系电话"><el-input v-model="form.contactPhone" maxlength="20" /></el-form-item>
-        <el-form-item label="区域"><el-input v-model="form.region" placeholder="如 增城区荔城街" /></el-form-item>
+        <el-form-item label="区域"><el-input v-model="form.region" placeholder="如 增城区荔城街、天河区" /></el-form-item>
         <el-form-item label="详细地址"><el-input v-model="form.detail" placeholder="门牌号 / 楼栋房号" /></el-form-item>
-        <el-form-item label="经度"><el-input v-model="form.lng" placeholder="113.264385" /></el-form-item>
-        <el-form-item label="纬度"><el-input v-model="form.lat" placeholder="23.129112" /></el-form-item>
         <el-form-item label="设为默认"><el-switch v-model="form.isDefault" :active-value="1" :inactive-value="0" /></el-form-item>
       </el-form>
       <template #footer>
@@ -58,7 +51,7 @@ const list = ref([])
 const loading = ref(false)
 const saving = ref(false)
 const visible = ref(false)
-const form = reactive({ id: 0, contactName: '', contactPhone: '', region: '', detail: '', lng: '', lat: '', isDefault: 0 })
+const form = reactive({ id: 0, contactName: '', contactPhone: '', region: '', detail: '', isDefault: 0 })
 
 async function load() {
   loading.value = true
@@ -70,18 +63,22 @@ async function load() {
   }
 }
 function reset() {
-  Object.assign(form, { id: 0, contactName: '', contactPhone: '', region: '', detail: '', lng: '', lat: '', isDefault: 0 })
+  Object.assign(form, { id: 0, contactName: '', contactPhone: '', region: '', detail: '', isDefault: 0 })
 }
 function openAdd() {
   reset()
   visible.value = true
 }
 function openEdit(row) {
-  Object.assign(form, row)
+  // 只带表单需要的字段，经纬度由后端按区域自动算
+  Object.assign(form, { id: row.id, contactName: row.contactName, contactPhone: row.contactPhone,
+    region: row.region, detail: row.detail, isDefault: row.isDefault })
   visible.value = true
 }
 async function save() {
-  if (!form.lng || !form.lat) return ElMessage.warning('请填写经纬度（可在地图应用中长按取点）')
+  if (!form.contactName || !form.contactPhone || !form.region || !form.detail) {
+    return ElMessage.warning('请把联系人、电话、区域、详细地址填写完整')
+  }
   saving.value = true
   try {
     if (form.id) await addressApi.update(form.id, { ...form })

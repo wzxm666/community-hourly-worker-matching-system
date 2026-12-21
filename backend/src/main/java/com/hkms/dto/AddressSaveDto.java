@@ -7,7 +7,6 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
@@ -40,14 +39,12 @@ public class AddressSaveDto {
     @Size(max = 200, message = "详细地址最长 200 个字符")
     private String detail;
 
-    /** 经度 */
-    @NotNull(message = "请填写经度")
+    /** 经度（选填：不填时后端按区域自动匹配广州各区中心坐标） */
     @DecimalMin(value = "-180", message = "经度超出合法范围")
     @DecimalMax(value = "180", message = "经度超出合法范围")
     private BigDecimal lng;
 
-    /** 纬度 */
-    @NotNull(message = "请填写纬度")
+    /** 纬度（选填：不填时后端按区域自动匹配广州各区中心坐标） */
     @DecimalMin(value = "-90", message = "纬度超出合法范围")
     @DecimalMax(value = "90", message = "纬度超出合法范围")
     private BigDecimal lat;

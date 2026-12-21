@@ -16,7 +16,10 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 居民服务地址：userId 只从 UserContext 取
@@ -26,6 +29,42 @@ import java.util.List;
 public class AddressServiceImpl implements AddressService {
 
     private final ResidentAddressMapper addressMapper;
+
+    /** 广州 11 个区的中心坐标：居民只填"区域"，后端按关键字自动取坐标，不用手填经纬度 */
+    private static final Map<String, double[]> DISTRICT_COORDS = new LinkedHashMap<>();
+    /** 没匹配到区名时默认用广州市中心（越秀区北京路附近） */
+    private static final double[] DEFAULT_COORD = {113.2644, 23.1291};
+
+    static {
+        DISTRICT_COORDS.put("越秀", new double[]{113.2668, 23.1291});
+        DISTRICT_COORDS.put("海珠", new double[]{113.3170, 23.0838});
+        DISTRICT_COORDS.put("荔湾", new double[]{113.2442, 23.1259});
+        DISTRICT_COORDS.put("天河", new double[]{113.3612, 23.1247});
+        DISTRICT_COORDS.put("白云", new double[]{113.2731, 23.1575});
+        DISTRICT_COORDS.put("黄埔", new double[]{113.4597, 23.1065});
+        DISTRICT_COORDS.put("番禺", new double[]{113.3844, 22.9376});
+        DISTRICT_COORDS.put("花都", new double[]{113.2202, 23.4042});
+        DISTRICT_COORDS.put("南沙", new double[]{113.5252, 22.8015});
+        DISTRICT_COORDS.put("从化", new double[]{113.5867, 23.5487});
+        DISTRICT_COORDS.put("增城", new double[]{113.8296, 23.2607});
+    }
+
+    /** 前端没传经纬度时，按区域名自动定位（保证距离匹配/服务半径还能算） */
+    private void fillLocation(AddressSaveDto dto) {
+        if (dto.getLng() != null && dto.getLat() != null) {
+            return;   // 前端/接口显式传了坐标，就以传入的为准
+        }
+        double[] coord = DEFAULT_COORD;
+        String region = dto.getRegion() == null ? "" : dto.getRegion();
+        for (Map.Entry<String, double[]> e : DISTRICT_COORDS.entrySet()) {
+            if (region.contains(e.getKey())) {
+                coord = e.getValue();
+                break;
+            }
+        }
+        dto.setLng(BigDecimal.valueOf(coord[0]));
+        dto.setLat(BigDecimal.valueOf(coord[1]));
+    }
 
     /** R03 我的地址：默认地址排第一，其余新的在前 */
     @Override
@@ -51,6 +90,7 @@ public class AddressServiceImpl implements AddressService {
     public Long add(AddressSaveDto dto) {
         Long userId = UserContext.userId();
         Integer isDefault = Integer.valueOf(1).equals(dto.getIsDefault()) ? 1 : 0;
+        fillLocation(dto);   // 没填经纬度就按区域自动定位
 
         if (isDefault == 1) {
             addressMapper.update(null, new LambdaUpdateWrapper<ResidentAddress>()
@@ -79,6 +119,7 @@ public class AddressServiceImpl implements AddressService {
         if (old == null) {
             throw new BizException(ErrorCode.PARAM_ERROR, BizMessages.ADDRESS_NOT_FOUND);
         }
+        fillLocation(dto);   // 编辑时改了区域且没传坐标，也按新区域自动定位
 
         Integer isDefault = Integer.valueOf(1).equals(dto.getIsDefault()) ? 1 : 0;
         if (isDefault == 1) {
