@@ -3,7 +3,7 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://localhost:3306/housekeeping_match?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
     username: root
-    password: "123456"
+    password: ${DB_PASSWORD}
     hikari:
       maximum-pool-size: 30
   data:
@@ -22,7 +22,7 @@ knife4j:
 
 hk:
   jwt:
-    secret: hkms-demo-secret-key-please-change-to-32-bytes-min-2026
+    secret: ${HK_JWT_SECRET}
     expire-seconds: 7200000
     refresh-seconds: 604800
   file:

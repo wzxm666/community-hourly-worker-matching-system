@@ -78,7 +78,7 @@ hk:
     header: Authorization
     prefix: "Bearer "
   tencent-map:
-    key: ${TENCENT_MAP_KEY:AFNBZ-BQZLZ-65OXJ-7R7KJ-SLEEE-GPFGF}   # 腾讯位置服务 WebService Key，用于地址转经纬度
+    key: ${TENCENT_MAP_KEY:}   # 腾讯位置服务 WebService Key，用于地址转经纬度
   file:
     upload-path: D:/housekeeping/upload/
     access-prefix: /upload/

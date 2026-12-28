@@ -3,7 +3,7 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://localhost:3306/housekeeping_match?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
     username: root
-    password: "123456"
+    password: ${DB_PASSWORD}
     hikari:
       minimum-idle: 5
       maximum-pool-size: 20
@@ -16,7 +16,7 @@ spring:
       port: 6379
       database: 0
       password:
-      timeout: 3000ms
+      ***REMOVED*** 3000ms
       lettuce:
         pool:
           max-active: 16
@@ -25,6 +25,6 @@ spring:
 
 hk:
   jwt:
-    secret: hkms-demo-secret-key-please-change-to-32-bytes-min-2026
+    secret: ${HK_JWT_SECRET}
     expire-seconds: 7200000          # 令牌有效期 2 小时
     refresh-seconds: 604800       # 刷新令牌 7 天
